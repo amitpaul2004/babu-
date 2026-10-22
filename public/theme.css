@@ -1,0 +1,10 @@
+:root {
+  --ceylon-bg: #090909;
+  --ceylon-panel: #151411;
+  --ceylon-text: #f5f1e8;
+  --ceylon-muted: #c4beb2;
+  --ceylon-gold: #c9a96e;
+}
+
+.ceylon-accent { color: var(--ceylon-gold); }
+.ceylon-muted { color: var(--ceylon-muted); }
