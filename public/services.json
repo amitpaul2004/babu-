@@ -1,0 +1,10 @@
+{
+  "brand": "CEYLON",
+  "currency": "INR",
+  "services": [
+    { "name": "Classic Haircut", "durationMinutes": 30, "price": null },
+    { "name": "Beard Sculpting", "durationMinutes": 20, "price": null },
+    { "name": "Haircut + Beard", "durationMinutes": 45, "price": null },
+    { "name": "Signature Grooming", "durationMinutes": 60, "price": null }
+  ]
+}
