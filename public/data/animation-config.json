@@ -1,0 +1,7 @@
+{
+  "asset": "ceylon-animation.mp4",
+  "playback": "scroll-controlled",
+  "visualStyle": "cinematic, premium, dark metallic",
+  "motion": ["parallax", "rotation", "depth", "emblem reveal"],
+  "status": "asset-pending"
+}
