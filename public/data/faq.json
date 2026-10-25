@@ -1,0 +1,7 @@
+{
+  "items": [
+    { "question": "How do I book an appointment?", "answer": "Booking details will be provided by the studio." },
+    { "question": "Where is the studio located?", "answer": "The studio address will be added once confirmed." },
+    { "question": "What services are available?", "answer": "Please check the confirmed service menu when it is published." }
+  ]
+}
