@@ -1,0 +1,6 @@
+{
+  "enabled": false,
+  "minimumNoticeHours": 2,
+  "slotIntervalMinutes": 15,
+  "note": "Draft configuration only; no booking backend is connected."
+}
