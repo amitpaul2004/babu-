@@ -1,0 +1,2 @@
+.overlay { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 1rem; background: rgb(0 0 0 / 75%); }
+.overlay__panel { width: min(100%, 36rem); padding: clamp(1.25rem, 4vw, 2rem); background: #151411; border: 1px solid rgb(201 169 110 / 35%); }
