@@ -1,1 +1,6 @@
-@media print { :root { color-scheme: light; background: white; color: black; } body { background: white !important; color: black !important; } .no-print { display: none !important; } }
+@media print {
+  :root { color-scheme: light; }
+  body { background: #fff !important; color: #000 !important; }
+  a { color: inherit; text-decoration: underline; }
+  .no-print, video, canvas { display: none !important; }
+}
