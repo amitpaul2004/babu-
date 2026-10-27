@@ -1,0 +1,8 @@
+{
+  "categories": [
+    { "id": "hair", "label": "Hair" },
+    { "id": "beard", "label": "Beard" },
+    { "id": "combo", "label": "Hair and Beard" },
+    { "id": "grooming", "label": "Signature Grooming" }
+  ]
+}
