@@ -1,0 +1,8 @@
+{
+  "fields": [
+    { "name": "name", "label": "Your name", "required": true },
+    { "name": "phone", "label": "Phone number", "required": true },
+    { "name": "message", "label": "Message", "required": false }
+  ],
+  "note": "Connect to a validated backend before accepting real submissions."
+}
