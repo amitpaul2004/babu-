@@ -1,0 +1,2 @@
+.service-card { display: flex; flex-direction: column; gap: .75rem; padding: 1.25rem; border: 1px solid rgb(201 169 110 / 28%); background: rgb(255 255 255 / 2%); }
+.service-card__title { margin: 0; letter-spacing: .02em; }
