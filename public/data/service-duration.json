@@ -1,0 +1,8 @@
+{
+  "note": "Confirm actual timings with the studio before publishing.",
+  "services": [
+    { "id": "haircut", "durationMinutes": null },
+    { "id": "beard-trim", "durationMinutes": null },
+    { "id": "hair-and-beard", "durationMinutes": null }
+  ]
+}
