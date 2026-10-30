@@ -1,0 +1,2 @@
+.empty-state { display: grid; justify-items: center; gap: .75rem; padding: 2rem 1rem; text-align: center; color: rgb(255 255 255 / 72%); }
+.empty-state__title { margin: 0; color: #f4efe5; }
