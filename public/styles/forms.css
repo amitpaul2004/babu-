@@ -1,3 +1,0 @@
-input, select, textarea { width: 100%; padding: .8rem; border: 1px solid #5a5346; background: #101010; color: #f5f1e8; border-radius: .25rem; }
-label { display: block; margin-block-end: .4rem; }
-input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid #c9a96e; outline-offset: 2px; }

@@ -1,8 +1,0 @@
-{
-  "scenes": [
-    { "id": "intro", "description": "Dark cinematic opening" },
-    { "id": "tools", "description": "Barber tools enter at different depths" },
-    { "id": "assembly", "description": "Tools converge into a metallic emblem" },
-    { "id": "reveal", "description": "CEYLON wordmark reveal" }
-  ]
-}

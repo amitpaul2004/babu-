@@ -1,2 +1,0 @@
-.site-nav { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-.site-nav__links { display: flex; flex-wrap: wrap; align-items: center; gap: clamp(.75rem, 2vw, 1.5rem); }

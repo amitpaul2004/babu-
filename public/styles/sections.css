@@ -1,3 +1,0 @@
-.section { padding-block: clamp(3rem, 8vw, 7rem); }
-.section__inner { width: min(100% - 2rem, 72rem); margin-inline: auto; }
-.section__eyebrow { margin-bottom: 1rem; color: var(--ceylon-gold, #c9a96e); }

@@ -1,6 +1,0 @@
-{
-  "respectReducedMotion": true,
-  "provideStaticFallback": true,
-  "requireVisibleFocus": true,
-  "avoidRapidFlashes": true
-}

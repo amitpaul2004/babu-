@@ -1,9 +1,0 @@
-{
-  "video": {
-    "src": "ceylon-animation.mp4",
-    "type": "video/mp4",
-    "available": false
-  },
-  "poster": "",
-  "fallback": "index.html"
-}

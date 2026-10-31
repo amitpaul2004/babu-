@@ -1,3 +1,0 @@
-.container { width: min(100% - 2rem, 72rem); margin-inline: auto; }
-.stack > * + * { margin-block-start: var(--stack-gap, 1rem); }
-.center { display: grid; place-items: center; }
