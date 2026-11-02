@@ -1,0 +1,634 @@
+# Project: Fredo All of The — Premium Men's Salon & Grooming Website
+
+## 1. Project Overview
+
+Build a complete, production-ready, responsive website for **Fredo All of The**, a premium men's salon and grooming business.
+
+The website must include two separate experiences:
+
+1. **Customer Website:** For visitors to explore the salon, browse services, book appointments, view the gallery, receive notifications, and contact the salon owner.
+2. **Admin Panel:** For the salon owner to manage appointments, update service prices, publish customer notifications, upload gallery images, and manage salon information.
+
+Use the previously provided Fredo All of The UI reference images as the primary visual design guide. Maintain a consistent premium black-and-gold aesthetic throughout the entire application.
+
+Do not build only a static UI or a prototype. Implement working frontend functionality, backend APIs, database integration, authentication, validation, and persistent data storage.
+
+## 2. Recommended Technology Stack
+
+Use the following stack, adapting it to the existing repository if one is already present:
+
+- **Frontend:** React with Vite and TypeScript.
+- **Styling:** Tailwind CSS.
+- **Routing:** React Router.
+- **Backend:** Node.js with Express and TypeScript.
+- **Database:** PostgreSQL with Prisma ORM.
+- **Authentication:** Secure admin authentication with hashed passwords and protected routes.
+- **Image Storage:** Cloudinary or another suitable persistent image-storage provider.
+- **Icons:** Lucide React.
+- **Validation:** Zod on the frontend and backend where appropriate.
+
+Use environment variables for database credentials, authentication secrets, and image-storage credentials. Provide an `.env.example` file without real secrets.
+
+If the repository already contains a working framework or backend, inspect it first and extend the existing architecture instead of unnecessarily replacing it.
+
+## 3. Design System and Responsiveness
+
+Create a sophisticated luxury salon design inspired by the supplied reference images.
+
+### Visual style
+
+- Primary background: deep black and charcoal.
+- Accent color: champagne gold and warm metallic gold.
+- Typography: elegant serif headings combined with modern sans-serif body text.
+- Components: rounded cards, subtle gold borders, restrained shadows, refined gradients, and smooth transitions.
+- Use premium salon imagery as temporary placeholders until the owner uploads actual photos.
+- Avoid excessive animations, unnecessary promotional offers, and cluttered layouts.
+- Keep the interface readable, polished, accessible, and fast.
+
+### Responsive layouts
+
+The website must adapt naturally to:
+
+- Desktop and laptop screens.
+- Tablets.
+- Mobile phones, including narrow screens.
+
+On desktop, use a spacious layout with a horizontal navigation bar, multi-column cards, and appropriate content widths.
+
+On mobile, use a compact header, vertically stacked sections, touch-friendly controls, appropriately sized typography, and a mobile-friendly navigation system.
+
+Do not simply shrink the desktop interface. Design responsive layouts for each breakpoint.
+
+All pages must avoid horizontal overflow, clipped content, overlapping components, and unusable forms.
+
+## 4. Customer Website Pages
+
+### A. Home Page
+
+Create a premium landing page containing:
+
+- Salon logo and the name “Fredo All of The”.
+- Navigation links for Home, Services, Gallery, Booking, and Profile.
+- Notification bell icon.
+- Hero section with the headline:
+
+  **“Look Sharp, Feel Confident.”**
+
+- Supporting text introducing the salon's grooming services.
+- Prominent “Book Appointment” button.
+- Secondary “Explore Services” button.
+- Attractive salon imagery.
+- Featured services section.
+- A short “About the Salon” section.
+- A gallery preview showing selected haircut and grooming photographs.
+- Salon opening hours and contact information.
+- Social media links.
+- Footer with navigation, address, contact details, and business information.
+
+Do not add fake discounts, unnecessary offer banners, fake testimonials, or invented customer statistics.
+
+The main objective is to help visitors understand the salon and book an appointment easily.
+
+### B. Booking Page
+
+Build a complete appointment-booking flow with the following sections.
+
+**Step 1: Customer Details**
+
+Include only these two required customer fields:
+
+- Full Name.
+- Phone Number.
+
+Do not add email, gender, or other unnecessary personal-information fields.
+
+Validate the name and phone number before allowing the customer to proceed.
+
+**Step 2: Select Services**
+
+Display selectable service cards for:
+
+- Haircut.
+- Beard Styling.
+- Facial.
+- Hair Spa.
+- Hair Color.
+- Combo Packages.
+
+Show each service's current price and estimated duration. Retrieve these values from the database rather than hardcoding them in the frontend.
+
+Allow customers to select one or more compatible services. Calculate the total price and estimated duration based on the selected services.
+
+**Step 3: Select Date**
+
+Provide a date picker that allows customers to select an available appointment date.
+
+Prevent booking dates in the past and respect the salon's configured opening hours and holidays.
+
+**Step 4: Select Time**
+
+Display available appointment times as selectable buttons.
+
+Include a “Custom” option that allows the customer to request a preferred time. A custom time is only a request until the system verifies its availability and the booking is accepted.
+
+### Critical Feature: Real-Time Booking Availability
+
+Implement actual database-backed booking availability. This is one of the most important requirements.
+
+Example:
+
+- Customer A selects 3 November at 3:00 PM and confirms a booking.
+- The booking is saved in the database.
+- Customer B visits the website and selects 3 November.
+- The system checks existing bookings and sees that the 3:00 PM slot is no longer available.
+- Display the slot as disabled with a clear “Already Booked” or “Unavailable” label.
+- Suggest other available time slots.
+
+Availability must be enforced on the backend, not just hidden or disabled in the frontend.
+
+Prevent duplicate bookings when two customers attempt to reserve the same available slot simultaneously. Use database transactions, appropriate locking or constraints, and a reliable booking-conflict check.
+
+If the salon has multiple barbers or chairs, support configurable staff or chair capacity. Otherwise, use a single shared appointment schedule with configurable service durations and booking rules.
+
+For multiple selected services, calculate the total appointment duration and reserve the necessary time interval so that overlapping bookings cannot occur.
+
+Handle booking cancellation, rescheduling, and slot release correctly.
+
+### Step 5: Booking Confirmation
+
+After a booking is successfully created, display an attractive confirmation modal or page.
+
+Show:
+
+- Booking reference number.
+- Customer name.
+- Phone number, masked where appropriate.
+- Selected services.
+- Appointment date.
+- Appointment time.
+- Total estimated price.
+- Current booking status.
+
+Display a message such as:
+
+**“Your booking has been confirmed!”**
+
+Include a clear instruction to take a screenshot or save the confirmation for future reference.
+
+Provide a “Download Confirmation” or “Print Confirmation” option.
+
+Only show a confirmed status after the backend has successfully saved and confirmed the booking. If the request fails or the slot becomes unavailable, show an understandable error and let the customer choose another slot.
+
+Do not treat a custom time request as confirmed until the salon owner approves it.
+
+### C. Services Page
+
+Create a dedicated services page containing attractive service cards.
+
+Include:
+
+- Haircut.
+- Beard Styling.
+- Facial.
+- Hair Spa.
+- Hair Color.
+- Combo Packages.
+
+Each card should display:
+
+- Image.
+- Service name.
+- Short description.
+- Current price.
+- Estimated duration.
+- “Book This Service” button.
+
+Add simple category filters where useful.
+
+All prices, durations, service availability, and descriptions must be loaded from the database. Changes made in the admin panel should appear on the customer website without requiring a code change.
+
+### D. Gallery Page
+
+Create an elegant, image-focused gallery with categories:
+
+- All.
+- Haircut.
+- Beard Styling.
+- Facial.
+- Hair Spa.
+- Hair Color.
+- Other Styles.
+
+Features:
+
+- Responsive photo grid.
+- Category filters.
+- Click-to-enlarge image viewer or lightbox.
+- Smooth image transitions.
+- Lazy loading and optimized images.
+- Clear empty state when a category has no images.
+
+Initially, use replaceable placeholder images. The salon owner will upload actual salon photographs through the admin panel.
+
+Store gallery image URLs, categories, captions, and ordering information in the database. Store the actual image files in persistent image storage.
+
+### E. Profile / About the Salon Page
+
+This page represents the salon and its owner, rather than a customer's personal account.
+
+Include:
+
+- Owner's name and portrait.
+- Owner's introduction.
+- Salon description and grooming philosophy.
+- Salon address and location.
+- Contact phone number.
+- Opening hours and weekly closing day.
+- Instagram link.
+- Facebook link.
+- WhatsApp contact link.
+- Call button.
+- Directions button using the configured map location.
+
+Make all contact information editable through the admin settings.
+
+Do not invent the owner's personal information or social media URLs. Use clearly identifiable placeholders until the owner provides the real details.
+
+### F. Customer Notifications
+
+Add a notification bell to the customer website.
+
+Customers should be able to see salon announcements such as:
+
+- Salon closed on a specific date.
+- Half-day opening hours.
+- Holiday schedule.
+- Temporary service unavailability.
+- Important booking-related updates.
+
+Display notifications in a clean dropdown, drawer, or dedicated notifications view.
+
+Allow customers to mark notifications as read.
+
+Notifications published by the admin should be saved in the database and displayed to customers automatically.
+
+Support announcement title, message, publication date, optional start and end dates, active/inactive status, and optional scheduling.
+
+A notification must not be presented as a personalized booking confirmation unless it actually relates to that customer's booking.
+
+## 5. Admin Panel
+
+Create a separate, mobile-responsive admin panel with secure login.
+
+The admin panel should use the same black-and-gold theme while prioritizing usability and efficient management.
+
+Protect all admin pages and APIs. Customers must not be able to access administrative operations by modifying frontend routes or sending direct API requests.
+
+### A. Admin Dashboard
+
+Display useful summary cards:
+
+- Today's bookings.
+- Total bookings.
+- Pending bookings.
+- Confirmed bookings.
+- Cancelled bookings.
+- Active services.
+- Active notifications.
+
+Load all statistics from actual database records.
+
+Do not display hardcoded example counts in the production dashboard.
+
+Include a recent bookings table or responsive list containing:
+
+- Customer name.
+- Phone number.
+- Selected services.
+- Appointment date.
+- Appointment time.
+- Total price.
+- Booking status.
+- Creation date.
+
+Provide filters for today, tomorrow, date range, service, and booking status.
+
+Add quick actions for managing bookings, updating prices, publishing notifications, and managing gallery photos.
+
+### B. Booking Management
+
+Every customer booking must be stored in the database and appear in the admin panel.
+
+For example, if Person A books a haircut on 3 November at 3:00 PM, the admin should see the customer's name, phone number, service, date, time, price, and status.
+
+If Person B books another available time, that booking must also appear automatically.
+
+Admin capabilities:
+
+- View all bookings.
+- Search by customer name or phone number.
+- Filter by date, service, and status.
+- Open booking details.
+- Confirm pending custom-time requests.
+- Cancel bookings.
+- Reschedule appointments.
+- Mark bookings as completed or no-show.
+- View booking history.
+- See the reason when a booking fails because a slot is unavailable.
+
+Update the booking database whenever the admin changes a booking's status.
+
+A cancelled booking should release the reserved time according to the salon's scheduling rules.
+
+Ask for confirmation before destructive or consequential actions.
+
+### C. Service and Pricing Management
+
+Create an admin page for managing salon services.
+
+The owner must be able to:
+
+- Add a service.
+- Edit a service name and description.
+- Increase or decrease its price.
+- Change its duration.
+- Enable or disable a service.
+- Update its display order.
+- Manage combo packages.
+
+For example, the owner should be able to change Haircut from ₹399 to ₹449 or Beard Styling from ₹299 to ₹349 without modifying the source code.
+
+Save every change in the database and reflect it on the customer website.
+
+When a customer books a service, save a snapshot of the selected service name, price, and duration with the booking so future price changes do not rewrite historical bookings.
+
+### D. Notification and Announcement Management
+
+Create a dedicated admin notifications page.
+
+Allow the owner to:
+
+- Create a notification title.
+- Write an announcement message.
+- Publish it immediately.
+- Schedule it for a future date.
+- Set its start and end dates.
+- Edit or deactivate an announcement.
+- View active, scheduled, and expired notifications.
+- Preview how the notification appears on the customer website.
+
+Example announcements:
+
+**Salon Closed**
+
+“The salon will remain closed on 1 November due to maintenance.”
+
+**Half Day**
+
+“On 2 November, the salon will be open from 10:00 AM to 2:00 PM only.”
+
+When the owner publishes an announcement, save it to the database and make it available in the customer notification interface. Use a suitable polling, server-sent events, or WebSocket strategy if near-real-time updates are required.
+
+Do not send unnecessary push notifications or messages to external platforms unless the required integration and customer consent are configured.
+
+### E. Gallery Manager
+
+Create an admin page for gallery management.
+
+The owner must be able to:
+
+- Upload new photos.
+- Select a category before uploading.
+- Add a caption.
+- Edit image metadata.
+- Change the category of a photo.
+- Reorder images.
+- Delete a photo after confirmation.
+- Preview the image before publishing.
+- View images by category.
+
+Categories must include Haircut, Beard Styling, Facial, Hair Spa, Hair Color, and Others.
+
+For example, if the owner uploads a new haircut photograph, it should appear in the customer gallery's Haircut category after successful publication.
+
+Use persistent image storage. Do not store uploaded images only in temporary server directories.
+
+Validate file types and file sizes, handle upload failures, and clean up unused stored images when appropriate.
+
+### F. Admin Settings and Salon Information
+
+Provide settings for:
+
+- Salon name and branding.
+- Address and map link.
+- Contact number.
+- Instagram, Facebook, and WhatsApp URLs.
+- Opening hours.
+- Weekly closing day.
+- Special holiday schedules.
+- Default appointment duration and booking rules.
+- Admin password changes.
+
+Allow the owner to configure appointment slot intervals, booking capacity, and booking lead time.
+
+## 6. Database Design
+
+Create a normalized database schema with appropriate relationships and indexes.
+
+Include the following core entities:
+
+**AdminUser**
+- ID.
+- Name.
+- Email or username.
+- Password hash.
+- Role.
+- Created and updated timestamps.
+
+**Service**
+- ID.
+- Name.
+- Description.
+- Price.
+- Duration in minutes.
+- Category.
+- Active status.
+- Display order.
+- Created and updated timestamps.
+
+**Booking**
+- ID.
+- Unique booking reference.
+- Customer name.
+- Customer phone.
+- Appointment start and end timestamps.
+- Total price snapshot.
+- Total duration snapshot.
+- Status.
+- Optional custom-time request.
+- Admin notes where appropriate.
+- Created and updated timestamps.
+
+**BookingService**
+- ID.
+- Booking ID.
+- Service ID.
+- Service name snapshot.
+- Price snapshot.
+- Duration snapshot.
+
+**GalleryImage**
+- ID.
+- Image URL.
+- Storage identifier.
+- Category.
+- Caption.
+- Display order.
+- Active status.
+- Created timestamp.
+
+**Notification**
+- ID.
+- Title.
+- Message.
+- Start and end dates.
+- Publication status.
+- Created timestamp.
+- Updated timestamp.
+
+**SalonSettings**
+- ID.
+- Salon name.
+- Contact details.
+- Address.
+- Social links.
+- Opening hours.
+- Booking rules.
+- Other configurable salon information.
+
+Add any additional tables needed for audit history, customer notification read status, booking status history, staff, or chair capacity.
+
+Use migrations and provide a reliable database initialization and seed process.
+
+Seed only the initial service catalogue and clearly marked development data. Never present seed bookings or sample dashboard statistics as real customer bookings.
+
+## 7. Backend API Requirements
+
+Implement documented, validated APIs for:
+
+- Fetching active services.
+- Fetching gallery images by category.
+- Fetching active customer announcements.
+- Fetching public salon settings.
+- Checking available appointment slots.
+- Creating a booking.
+- Retrieving a booking confirmation using an appropriate secure reference.
+- Admin authentication and logout.
+- Admin dashboard statistics.
+- Admin booking list, details, status changes, cancellation, and rescheduling.
+- Service creation, editing, activation, and deletion.
+- Gallery image upload, update, ordering, and deletion.
+- Notification creation, editing, scheduling, publication, and deactivation.
+- Salon settings management.
+
+Validate all inputs on the server.
+
+Use consistent error responses, correct HTTP status codes, pagination for large datasets, and sensible request limits.
+
+Protect public endpoints against abuse, and enforce authorization on every admin endpoint.
+
+## 8. Booking Reliability and Security
+
+Implement the following requirements carefully:
+
+- Prevent overlapping confirmed bookings for the same capacity unit.
+- Use server-side availability checks.
+- Revalidate availability during booking creation.
+- Handle simultaneous booking requests safely using transactions and suitable database constraints or locking.
+- Do not trust client-submitted prices, durations, booking statuses, or admin roles.
+- Use database values to calculate booking totals.
+- Treat pending custom-time requests differently from confirmed appointments.
+- Release reserved capacity correctly after cancellation.
+- Protect personal information and avoid exposing customer phone numbers publicly.
+- Use secure authentication, password hashing, authorization, rate limiting, and secure cookie settings where appropriate.
+- Configure CORS and environment variables safely.
+- Validate uploads and prevent unauthorized file access or modification.
+- Never expose database credentials or secret keys in frontend code.
+
+## 9. User Experience and Accessibility
+
+Ensure:
+
+- Fast page loading.
+- Responsive navigation.
+- Accessible form labels and keyboard controls.
+- Visible loading indicators.
+- Clear validation errors.
+- Empty states and retry actions.
+- Success and error notifications.
+- Confirmation dialogs for important actions.
+- Consistent spacing and typography.
+- Good contrast and visible focus states.
+- Smooth transitions without excessive motion.
+
+Use skeleton loaders where useful, and do not allow users to submit a booking multiple times by repeatedly clicking the confirmation button.
+
+## 10. Testing Requirements
+
+Write automated tests for the most important workflows.
+
+At minimum, test:
+
+1. A customer can create a booking for an available time.
+2. A second customer cannot book an overlapping occupied time.
+3. Two simultaneous requests cannot both reserve the same capacity.
+4. A cancelled booking releases the time when appropriate.
+5. Custom-time requests remain pending until accepted.
+6. Admin price changes appear on the customer website.
+7. Published notifications appear on the customer website.
+8. Uploaded gallery images appear in the correct category.
+9. Unauthorized users cannot access admin APIs.
+10. Invalid inputs and failed database requests are handled safely.
+
+Verify the application on mobile, tablet, and desktop screen sizes.
+
+## 11. Deliverables
+
+Produce a complete working project containing:
+
+- Responsive customer frontend.
+- Responsive admin panel.
+- Backend API.
+- Database schema and migrations.
+- Seed script.
+- Secure admin login.
+- Real-time or frequently refreshed booking availability.
+- Persistent gallery uploads.
+- Functional service pricing management.
+- Functional customer notifications.
+- Automated tests for critical flows.
+- `.env.example`.
+- Clear README with installation, configuration, database setup, development, testing, and deployment instructions.
+
+Include scripts for running the frontend and backend locally.
+
+Do not hardcode credentials, real owner contact information, fake booking records, or production statistics.
+
+## 12. Implementation Instructions for Codex
+
+Before writing code:
+
+1. Inspect the existing repository and identify its current stack and structure.
+2. Review the provided UI reference images and use them as the design target.
+3. Create a short implementation plan.
+4. Build the project in logical stages, starting with the application structure, design system, database, and core booking flow.
+5. Continue through the customer pages and then the admin panel.
+6. Connect all forms and management actions to working backend APIs.
+7. Run available tests and builds, fix errors, and verify the main booking workflow end to end.
+8. Document any external services or credentials required.
+
+Do not stop after generating mockups, static pages, or nonfunctional buttons. Complete the core user journeys and administrative workflows.
+
+If an external service requires credentials that are not available, implement the integration interface, document the required environment variables, and provide a safe setup guide.
+
+**Final goal:** Deliver a premium, fully functional, database-driven salon website that looks elegant on both laptop and mobile devices and enables customers to book appointments while giving the salon owner complete control over bookings, services, pricing, notifications, and gallery content.
