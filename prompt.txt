@@ -21,7 +21,7 @@ Use the following stack, adapting it to the existing repository if one is alread
 - **Styling:** Tailwind CSS.
 - **Routing:** React Router.
 - **Backend:** Node.js with Express and TypeScript.
-- **Database:** PostgreSQL with Prisma ORM.
+- **Database:** MongoDB with Mongoose.
 - **Authentication:** Secure admin authentication with hashed passwords and protected routes.
 - **Image Storage:** Cloudinary or another suitable persistent image-storage provider.
 - **Icons:** Lucide React.

@@ -1,48 +1,1470 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Route, Routes, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowDown, ArrowRight, Bell, CalendarDays, Check, Clock3, Instagram, MapPin, Menu, Phone, Scissors, ShieldCheck, Sparkles, UserRound, X } from 'lucide-react';
+import { ArrowDown, ArrowRight, Bell, CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, Instagram, MapPin, Menu, Phone, Scissors, ShieldCheck, Sparkles, UserRound, X } from 'lucide-react';
 
-type Service={id:string;name:string;description:string;price:number;durationMinutes:number;category:string;imageUrl?:string;active?:boolean;displayOrder?:number};
-type Booking={id:string;reference:string;customerName:string;customerPhone:string;startAt:string;endAt:string;totalPrice:number;totalDuration:number;status:string;customTimeRequest:boolean;services:{serviceNameSnapshot:string;priceSnapshot:number}[]};
-const fallbackImages=[
- 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=1000&q=85',
- 'https://images.unsplash.com/photo-1621605815971-fbc98d665033?auto=format&fit=crop&w=1000&q=85',
- 'https://images.unsplash.com/photo-1622286342621-4bd786c2447c?auto=format&fit=crop&w=1000&q=85',
- 'https://images.unsplash.com/photo-1599351431202-1e0f0137899a?auto=format&fit=crop&w=1000&q=85',
- 'https://images.unsplash.com/photo-1593702295094-aea8c7a9f2d9?auto=format&fit=crop&w=1000&q=85',
- 'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=1000&q=85'
+type Service = {
+  id: string;
+  _id?: string;
+  name: string;
+  description: string;
+  price: number;
+  durationMinutes: number;
+  category: string;
+  imageUrl?: string;
+  active?: boolean;
+  displayOrder?: number;
+};
+
+type Booking = {
+  id: string;
+  reference: string;
+  customerName: string;
+  customerPhone: string;
+  startAt: string;
+  endAt: string;
+  totalPrice: number;
+  totalDuration: number;
+  status: string;
+  customTimeRequest: boolean;
+  services: { serviceNameSnapshot: string; priceSnapshot: number; durationSnapshot?: number }[];
+};
+
+const fallbackImages = [
+  'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=1000&q=85',
+  'https://images.unsplash.com/photo-1621605815971-fbc98d665033?auto=format&fit=crop&w=1000&q=85',
+  'https://images.unsplash.com/photo-1622286342621-4bd786c2447c?auto=format&fit=crop&w=1000&q=85',
+  'https://images.unsplash.com/photo-1599351431202-1e0f0137899a?auto=format&fit=crop&w=1000&q=85',
+  'https://images.unsplash.com/photo-1593702295094-aea8c7a9f2d9?auto=format&fit=crop&w=1000&q=85',
+  'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=1000&q=85'
 ];
-const money=(n:number)=>`₹${n.toLocaleString('en-IN')}`;
-async function api<T>(path:string,options:RequestInit={}):Promise<T>{const response=await fetch(`/api${path}`,{...options,credentials:'include',headers:{...(options.body instanceof FormData?{}:{'Content-Type':'application/json'}),...options.headers}});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Unable to complete that request.');return data as T;}
-function Brand(){return <Link to="/" className="brand"><span className="brand-mark"><Scissors size={21}/></span><span>Fredo <i>All of The</i><small>MEN’S SALON &amp; GROOMING</small></span></Link>}
-function Header(){const [open,setOpen]=useState(false),[notices,setNotices]=useState<any[]>([]),[show,setShow]=useState(false);useEffect(()=>{let visitor=localStorage.getItem('fredo_visitor_id');if(!visitor){visitor=crypto.randomUUID?.()||`${Date.now()}-${Math.random()}`;localStorage.setItem('fredo_visitor_id',visitor)}api<any[]>(`/announcements?visitorId=${encodeURIComponent(visitor)}`).then(setNotices).catch(()=>{});},[]);async function markRead(id:string){const visitor=localStorage.getItem('fredo_visitor_id')||'';try{await api(`/announcements/${id}/read`,{method:'POST',body:JSON.stringify({visitorId:visitor})});setNotices(items=>items.map(n=>n.id===id?{...n,read:true}:n))}catch{}}return <header className="header"><button className="icon-button mobile-menu" aria-label="Toggle navigation" onClick={()=>setOpen(!open)}>{open?<X/>:<Menu/>}</button><Brand/><nav className={open?'nav nav-open':'nav'}>{[['Home','/'],['Services','/services'],['Gallery','/gallery'],['Booking','/booking'],['Profile','/profile']].map(([label,path])=><NavLink key={path} to={path} onClick={()=>setOpen(false)}>{label}</NavLink>)}</nav><div className="head-actions"><button className="icon-button notification-trigger" aria-label="Announcements" onClick={()=>setShow(!show)}><Bell size={20}/>{notices.some(n=>!n.read)&&<span className="notify-dot"/>}</button><Link className="icon-button profile-link" to="/profile" aria-label="Salon profile"><UserRound size={19}/></Link></div>{show&&<div className="notice-pop"><b>Salon announcements</b>{notices.length?notices.map(n=><article key={n.id} className={n.read?'read':''}><strong>{n.title}</strong><p>{n.message}</p>{!n.read&&<button className="text-link" onClick={()=>markRead(n.id)}>Mark as read</button>}</article>):<p>No new announcements.</p>}</div>}</header>}
-function Footer(){return <footer className="footer"><Brand/><p>Style, care and confidence.</p><div className="foot-links"><Link to="/services">Services</Link><Link to="/gallery">Gallery</Link><Link to="/booking">Book a visit</Link><Link to="/profile">Contact</Link><Link to="/admin">Admin</Link></div><small>© {new Date().getFullYear()} Fredo All of The. Made for a considered grooming experience.</small></footer>}
-function Layout({children}:{children:React.ReactNode}){return <><Header/><main>{children}</main><Footer/><MobileNav/></>}
-function MobileNav(){return <nav className="mobile-nav">{[['Home','/','⌂'],['Book','/booking','▦'],['Services','/services','✂'],['Gallery','/gallery','▧'],['Profile','/profile','◉']].map(([n,p,i])=><NavLink key={p} to={p}><span>{i}</span>{n}</NavLink>)}</nav>}
-function Eyebrow({children}:{children:React.ReactNode}){return <div className="eyebrow">{children}</div>}
-function Title({eyebrow,title,copy}:{eyebrow:string;title:React.ReactNode;copy?:string}){return <div className="page-title"><Eyebrow>{eyebrow}</Eyebrow><h1>{title}</h1>{copy&&<p>{copy}</p>}<span className="gold-rule"/></div>}
-function useServices(){const [services,setServices]=useState<Service[]>([]);useEffect(()=>{api<Service[]>('/services').then(x=>setServices(x.map((s,i)=>({...s,imageUrl:s.imageUrl||fallbackImages[i%6]})))).catch(()=>{});},[]);return services;}
-function ServiceCard({service,compact=false}:{service:Service;compact?:boolean}){return <article className={`service-card ${compact?'compact':''}`}><div className="service-photo"><img loading="lazy" src={service.imageUrl||fallbackImages[0]} alt={`${service.name} at Fredo salon`}/><span className="photo-number">01</span></div><div className="service-info"><div className="service-meta"><span className="eyebrow">{service.category.replace('_',' ')}</span><span className="duration"><Clock3 size={14}/>{service.durationMinutes} min</span></div><h3>{service.name}</h3><p>{service.description}</p><div className="service-bottom"><strong>{money(service.price)}</strong><Link className="text-link" to={`/booking?service=${service.id}`}>Reserve <ArrowRight size={16}/></Link></div></div></article>}
-function Home(){const services=useServices();return <Layout><section className="hero"><img className="hero-image" src={fallbackImages[0]} alt="Premium barber chair and grooming studio"/><div className="hero-shade"/><div className="hero-content"><Eyebrow>Haircut&nbsp; · &nbsp;Beard&nbsp; · &nbsp;Skincare</Eyebrow><h1>Look sharp.<br/>Feel <em>confident.</em></h1><p>A modern men’s salon for considered cuts, precise grooming and a little time for yourself.</p><div className="button-row"><Link className="button primary" to="/booking"><CalendarDays size={18}/>Book appointment</Link><Link className="button outline" to="/services">Explore services <ArrowRight size={17}/></Link></div><div className="hero-caption"><span/> Thoughtful grooming, every time</div></div><div className="hero-vertical">FREDO ALL OF THE — EST. FOR YOUR STYLE</div></section><section className="value-strip"><div><Scissors/><span>Experienced<br/>stylists</span></div><div><Sparkles/><span>Premium<br/>experience</span></div><div><ShieldCheck/><span>Quality<br/>products</span></div><div><Clock3/><span>Time made<br/>for you</span></div></section><section className="section-wrap"><div className="section-heading"><div><Eyebrow>Our edit</Eyebrow><h2>Signature <em>services</em></h2></div><Link className="text-link" to="/services">View all services <ArrowRight size={16}/></Link></div><div className="service-grid">{services.slice(0,3).map(s=><ServiceCard key={s.id} service={s}/>)}</div></section><section className="about-band"><img src={fallbackImages[5]} alt="A calm, warm salon interior"/><div><Eyebrow>The Fredo experience</Eyebrow><h2>Good grooming.<br/><em>Good energy.</em></h2><p>We believe the right cut is personal. Our team takes the time to understand your style and make every visit feel easy.</p><Link className="text-link" to="/profile">Meet your salon <ArrowRight size={16}/></Link></div></section><section className="section-wrap gallery-preview"><div className="section-heading"><div><Eyebrow>Selected work</Eyebrow><h2>Details make <em>the look.</em></h2></div><Link className="text-link" to="/gallery">Explore gallery <ArrowRight size={16}/></Link></div><div className="preview-grid">{fallbackImages.slice(1,5).map((src,i)=><img key={src} src={src} alt={`Salon grooming work ${i+1}`} loading="lazy"/>)}</div></section><section className="booking-cta"><Eyebrow>Your chair is waiting</Eyebrow><h2>Make time for <em>yourself.</em></h2><Link className="button primary" to="/booking">Book your visit <ArrowRight size={17}/></Link></section></Layout>}
-function Services(){const services=useServices();const [filter,setFilter]=useState('All');const cats=['All','Hair','Beard','Skincare','Color','Combo'];const shown=services.filter(s=>filter==='All'||(filter==='Hair'?s.category==='HAIR':filter==='Beard'?s.category==='BEARD':filter==='Skincare'?s.category==='SKINCARE':filter==='Color'?s.category==='COLOR':s.category==='COMBO'));return <Layout><div className="inner-page"><Title eyebrow="The service menu" title={<>Grooming, <em>considered.</em></>} copy="Expert care, modern style and a refreshing experience — all in one place."/><div className="filter-row">{cats.map(c=><button className={`filter-chip ${filter===c?'selected':''}`} onClick={()=>setFilter(c)} key={c}>{c}</button>)}</div><div className="service-list">{shown.map(s=><ServiceCard key={s.id} service={s} compact/>)}</div></div></Layout>}
-function Gallery(){const [items,setItems]=useState<any[]>([]),[category,setCategory]=useState('ALL'),[lightbox,setLightbox]=useState<any>(null);useEffect(()=>{api<any[]>('/gallery').then(setItems).catch(()=>{});},[]);const cats=['ALL','HAIRCUT','BEARD_STYLING','FACIAL','HAIR_SPA','HAIR_COLOR','OTHER'];const shown=items.filter(i=>category==='ALL'||i.category===category);return <Layout><div className="inner-page"><Title eyebrow="The gallery" title={<>Styles, cuts &amp;<br/><em>transformations.</em></>} copy="A glimpse of the work, the craft and the details in between."/><div className="filter-row">{cats.map(c=><button onClick={()=>setCategory(c)} className={`filter-chip ${category===c?'selected':''}`} key={c}>{c==='ALL'?'All':c.replace('_',' ')}</button>)}</div>{shown.length?<div className="gallery-grid">{shown.map(i=><button key={i.id} className="gallery-tile" onClick={()=>setLightbox(i)}><img src={i.imageUrl} loading="lazy" alt={i.caption||i.category}/><span>{i.caption||i.category.replace('_',' ')}</span></button>)}</div>:<div className="empty-state"><Scissors/><h3>{items.length?'No photos in this category yet':'The gallery is taking shape.'}</h3><p>Check back soon for new work from the Fredo team.</p></div>}</div>{lightbox&&<div className="lightbox" onClick={()=>setLightbox(null)}><button aria-label="Close image"><X/></button><img src={lightbox.imageUrl} alt={lightbox.caption}/><p>{lightbox.caption}</p></div>}</Layout>}
-function Profile(){const [s,setS]=useState<any>({});useEffect(()=>{api<any>('/settings').then(setS).catch(()=>{});},[]);return <Layout><div className="inner-page"><section className="profile-hero"><div className="owner-image"><img src={s.ownerImageUrl||fallbackImages[2]} alt="Salon owner portrait placeholder"/></div><div><Eyebrow>Meet the owner</Eyebrow><h1>{s.ownerName||'Your salon, your style.'}</h1><h3>Founder &amp; Head Stylist</h3><p>{s.ownerBio||'Thoughtful grooming begins with listening. The Fredo team is here to help you find a style that feels like you.'}</p><div className="social-row">{s.instagramUrl&&<a href={s.instagramUrl} target="_blank" rel="noreferrer"><Instagram/> Instagram</a>}{s.facebookUrl&&<a href={s.facebookUrl} target="_blank" rel="noreferrer">Facebook</a>}{s.whatsappUrl&&<a href={s.whatsappUrl} target="_blank" rel="noreferrer">WhatsApp</a>}{s.contactPhone&&<a href={`tel:${s.contactPhone}`}><Phone/> Call the salon</a>}</div></div></section><section className="contact-panel"><div><Eyebrow>Visit Fredo</Eyebrow><h2>Come as you are.<br/><em>Leave feeling sharp.</em></h2><p><MapPin/> {s.address||'Salon address to be added'}</p><p><Phone/> {s.contactPhone||'Contact number to be added'}</p><div className="hours-card"><h3>Opening hours</h3>{Object.entries(s.openingHours||{}).map(([day,hour]:[string,any])=><p key={day}>{day}<span>{hour.closed?'Closed':`${hour.open} - ${hour.close}`}</span></p>)}</div></div><div className="map-card"><MapPin size={30}/><p>Find us in person</p>{s.mapUrl?<a className="text-link" href={s.mapUrl} target="_blank" rel="noreferrer">Get directions <ArrowRight size={15}/></a>:<span className="muted">Map location coming soon</span>}</div></section><section className="philosophy"><Eyebrow>Our philosophy</Eyebrow><h2>Style is personal.<br/><em>Care should be too.</em></h2><p>Fredo All of The is a modern men’s salon focused on style, grooming and self-care. Clean cuts, precise work and a comfortable experience — with every visit.</p></section></div></Layout>}
-function Booking(){const services=useServices();const [query]=useSearchParams();const [name,setName]=useState(''),[phone,setPhone]=useState(''),[selected,setSelected]=useState<string[]>([]),[date,setDate]=useState(''),[time,setTime]=useState(''),[custom,setCustom]=useState(false),[slots,setSlots]=useState<string[]>([]),[loading,setLoading]=useState(false),[error,setError]=useState(''),[done,setDone]=useState<Booking|null>(null);useEffect(()=>{const id=query.get('service');if(id)setSelected([id]);},[query]);const active=services.filter(s=>selected.includes(s.id));const duration=active.reduce((n,s)=>n+s.durationMinutes,0),price=active.reduce((n,s)=>n+s.price,0);useEffect(()=>{if(date&&selected.length)api<{slots:string[]}>(`/availability?date=${date}&serviceIds=${selected.join(',')}`).then(x=>setSlots(x.slots)).catch(e=>setError(e.message));else setSlots([]);},[date,selected.join(',')]);const minDate=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata'}).format(new Date(Date.now()+2*60*60*1000));const submit=async(e:React.FormEvent)=>{e.preventDefault();setError('');if(name.trim().length<2){setError('Please enter your full name.');return}if(!/^\+?[0-9 ()-]{8,18}$/.test(phone)){setError('Please enter a valid phone number.');return}if(!selected.length||!date||!time){setError('Choose at least one service, a date and an available time.');return}setLoading(true);try{const b=await api<Booking>('/bookings',{method:'POST',body:JSON.stringify({customerName:name,customerPhone:phone,serviceIds:selected,date,time,customTimeRequest:custom})});setDone(b)}catch(e){setError((e as Error).message)}finally{setLoading(false)}};return <Layout><div className="inner-page booking-page"><Title eyebrow="Reserve your time" title={<>A little time<br/><em>for yourself.</em></>} copy="Choose your service and a time that works for you."/><form onSubmit={submit}><div className="booking-step"><div className="step-title"><span>01</span><div><h2>Your details</h2><p>Just the essentials to hold your appointment.</p></div></div><div className="form-grid"><label>Full name<input required minLength={2} value={name} onChange={e=>setName(e.target.value)} placeholder="Your name"/></label><label>Phone number<input required value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+91 98765 43210" type="tel"/></label></div></div><div className="booking-step"><div className="step-title"><span>02</span><div><h2>Select service(s)</h2><p>Choose one or more services for your visit.</p></div></div><div className="booking-services">{services.map((s,i)=><button type="button" className={`booking-service ${selected.includes(s.id)?'chosen':''}`} onClick={()=>setSelected(v=>v.includes(s.id)?v.filter(x=>x!==s.id):[...v,s.id])} key={s.id}><span className="select-check">{selected.includes(s.id)&&<Check size={13}/>}</span><img src={s.imageUrl||fallbackImages[i%6]} alt=""/><span className="booking-service-text"><strong>{s.name}</strong><small>{s.durationMinutes} min</small><b>{money(s.price)}</b></span></button>)}</div>{active.length>0&&<div className="booking-total"><span>{active.length} service{active.length>1?'s':''} · {duration} min</span><strong>{money(price)}</strong></div>}</div><div className="booking-step"><div className="step-title"><span>03</span><div><h2>Choose a date</h2><p>Available appointments update as bookings are made.</p></div></div><label className="date-field">Appointment date<input type="date" min={minDate} value={date} onChange={e=>{setDate(e.target.value);setTime('')}}/></label></div><div className="booking-step"><div className="step-title"><span>04</span><div><h2>Choose a time</h2><p>Times reflect your selected service duration.</p></div></div>{!date||!selected.length?<p className="hint">Select services and a date to see available times.</p>:slots.length?<div className="time-grid">{slots.map(slot=><button type="button" key={slot} className={`time-chip ${time===slot?'selected':''}`} onClick={()=>{setTime(slot);setCustom(false)}}>{new Date(`2000-01-01T${slot}`).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'})}</button>)}<button type="button" className={`time-chip custom-chip ${custom?'selected':''}`} onClick={()=>{setCustom(true);setTime('')}}>Request a time</button></div>:<div className="empty-inline">No available times on this date. Try another day. <button type="button" className="text-link" onClick={()=>setCustom(true)}>Request a preferred time</button></div>}{custom&&<label className="date-field custom-field">Preferred time<input type="time" value={time} onChange={e=>setTime(e.target.value)}/><small>This is a request, pending salon approval.</small></label>}</div>{error&&<div className="form-error" role="alert">{error}</div>}<div className="booking-submit"><div><span>Estimated total</span><strong>{money(price)}</strong></div><button className="button primary" disabled={loading||!selected.length}>{loading?'Saving your booking…':<>Confirm booking <ArrowRight size={18}/></>}</button></div></form></div>{done&&<div className="modal-backdrop"><div className="confirm-modal"><button className="modal-close" onClick={()=>setDone(null)} aria-label="Close"><X/></button><div className="confirm-icon"><Check/></div><Eyebrow>{done.status==='PENDING'?'Request received':'Your appointment is set'}</Eyebrow><h2>{done.status==='PENDING'?'Time request sent.':'You’re in the chair.'}</h2><p>{done.status==='PENDING'?'Your preferred time is pending confirmation from the salon.':'Your booking has been confirmed. Save these details for your visit.'}</p><div className="confirm-detail"><span>Reference</span><strong>{done.reference}</strong><span>Name</span><strong>{done.customerName}</strong><span>Phone</span><strong>•••• {done.customerPhone.slice(-4)}</strong><span>Services</span><strong>{done.services.map(s=>s.serviceNameSnapshot).join(', ')}</strong><span>Date &amp; time</span><strong>{new Date(done.startAt).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'})}</strong><span>Estimated total</span><strong>{money(done.totalPrice)}</strong><span>Status</span><strong>{done.status}</strong></div><button className="button primary full" onClick={()=>window.print()}>Print / save confirmation</button><p className="screenshot-tip">Keep this reference handy for future updates.</p></div></div>}</Layout>}
-function AdminLogin({onLogin}:{onLogin:()=>void}){const [username,setUser]=useState(''),[password,setPass]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);const navigate=useNavigate();async function submit(e:React.FormEvent){e.preventDefault();setBusy(true);try{await api('/admin/login',{method:'POST',body:JSON.stringify({username,password})});onLogin();navigate('/admin/dashboard')}catch(e){setError((e as Error).message)}finally{setBusy(false)}}return <div className="admin-login"><Brand/><Eyebrow>Salon management</Eyebrow><h1>Good to see<br/><em>you again.</em></h1><form onSubmit={submit}><label>Username<input value={username} onChange={e=>setUser(e.target.value)} required autoComplete="username"/></label><label>Password<input type="password" value={password} onChange={e=>setPass(e.target.value)} required autoComplete="current-password"/></label>{error&&<div className="form-error">{error}</div>}<button className="button primary full" disabled={busy}>{busy?'Signing in…':'Sign in'}</button></form><Link className="text-link" to="/">← Return to customer site</Link></div>}
-function Admin({onLogout}:{onLogout:()=>void}){const [stats,setStats]=useState<any>({}),[bookings,setBookings]=useState<Booking[]>([]),[services,setServices]=useState<Service[]>([]),[tab,setTab]=useState('overview'),[error,setError]=useState(''),[q,setQ]=useState('');const load=()=>Promise.all([api<any>('/admin/stats'),api<any>('/admin/bookings').then(x=>x.items),api<Service[]>('/admin/services')]).then(([a,b,c])=>{setStats(a);setBookings(b);setServices(c)}).catch(e=>{setError(e.message);if(e.message.includes('sign'))onLogout()});useEffect(()=>{load()},[]);async function updateBooking(id:string,status:string){if(!confirm(`Change booking status to ${status.toLowerCase()}?`))return;try{await api(`/admin/bookings/${id}`,{method:'PATCH',body:JSON.stringify({status})});load()}catch(e){setError((e as Error).message)}}async function savePrice(s:Service){const name=prompt(`Service name`,s.name);if(name===null)return;const description=prompt(`Description`,s.description);if(description===null)return;const price=Number(prompt(`Price in rupees`,String(s.price)));const durationMinutes=Number(prompt(`Duration in minutes`,String(s.durationMinutes)));const category=prompt(`Category`,s.category)||s.category;const displayOrder=Number(prompt(`Display order`,String(s.displayOrder||0)));const imageUrl=prompt(`Service image URL (optional)`,s.imageUrl||'')||'';if(Number.isNaN(price)||Number.isNaN(durationMinutes))return;try{await api(`/admin/services/${s.id}`,{method:'PATCH',body:JSON.stringify({name,description,price,durationMinutes,category,displayOrder,imageUrl})});load()}catch(e){setError((e as Error).message)}}return <div className="admin-shell"><aside className="admin-side"><Brand/><span className="admin-label">WORKSPACE</span>{[['overview','◫','Overview'],['bookings','▦','Bookings'],['services','✂','Services & pricing'],['announcements','♧','Announcements'],['gallery','▧','Gallery manager'],['settings','⚙','Salon settings']].map(([id,icon,label])=><button key={id} className={tab===id?'active':''} onClick={()=>setTab(id)}><span>{icon}</span>{label}</button>)}<button className="logout" onClick={async()=>{await api('/admin/logout',{method:'POST'});onLogout()}}>Sign out</button><Link className="back-site" to="/">← Customer website</Link></aside><main className="admin-main"><header className="admin-top"><div><Eyebrow>Fredo All of The</Eyebrow><h1>{tab==='overview'?'Dashboard':tab==='bookings'?'Appointments':tab==='services'?'Services & pricing':tab==='announcements'?'Announcements':tab==='gallery'?'Gallery manager':'Salon settings'}</h1></div><button className="button outline" onClick={load}>Refresh <ArrowDown size={15}/></button></header>{error&&<div className="form-error">{error}</div>}{tab==='overview'&&<><div className="stats-grid">{[['Today’s bookings',stats.todayBookings??'—'],['Total bookings',stats.totalBookings??'—'],['Pending',stats.pending??'—'],['Confirmed',stats.confirmed??'—'],['Active services',stats.activeServices??'—'],['Active notices',stats.activeNotifications??'—']].map(([a,b])=><div className="stat-card" key={a}><span>{a}</span><strong>{b}</strong></div>)}</div><AdminBookings bookings={bookings} onUpdate={updateBooking}/></>}{tab==='bookings'&&<><label className="search-box">Search by customer or phone<input value={q} onChange={e=>setQ(e.target.value)}/></label><AdminBookings bookings={bookings.filter(b=>b.customerName.toLowerCase().includes(q.toLowerCase())||b.customerPhone.includes(q))} onUpdate={updateBooking}/></>}{tab==='services'&&<div className="admin-panel"><div className="panel-heading"><h2>Service catalogue</h2><button className="button primary" onClick={async()=>{const name=prompt('Service name');if(name){try{await api('/admin/services',{method:'POST',body:JSON.stringify({name,description:'',price:Number(prompt('Price in rupees','0')),durationMinutes:Number(prompt('Duration in minutes','30')),category:'HAIR'})});load()}catch(e){setError((e as Error).message)}}}}>Add service</button></div>{services.map(s=><div className="admin-service-row" key={s.id}><div><strong>{s.name}</strong><small>{s.durationMinutes} min · {s.active?'Active':'Hidden'}</small></div><b>{money(s.price)}</b><button onClick={()=>savePrice(s)}>Edit service</button><button onClick={async()=>{try{await api(`/admin/services/${s.id}`,{method:'PATCH',body:JSON.stringify({active:!s.active})});load()}catch(e){setError((e as Error).message)}}}>{s.active?'Disable':'Enable'}</button></div>)}</div>}{tab==='announcements'&&<Announcements onError={setError}/ >}{tab==='gallery'&&<GalleryAdmin onError={setError}/ >}{tab==='settings'&&<SettingsAdmin onError={setError}/>}</main></div>}
-function AdminBookings({bookings,onUpdate}:{bookings:Booking[];onUpdate:(id:string,s:string)=>void}){return <div className="admin-panel"><div className="panel-heading"><h2>Recent appointments</h2><span>{bookings.length} shown</span></div>{bookings.length?<div className="booking-table-wrap"><table className="booking-table"><thead><tr><th>Customer</th><th>Service</th><th>Date &amp; time</th><th>Total</th><th>Status</th><th>Update</th></tr></thead><tbody>{bookings.map(b=><tr key={b.id}><td><strong>{b.customerName}</strong><small>{b.customerPhone}</small></td><td>{b.services.map(s=>s.serviceNameSnapshot).join(', ')}</td><td>{new Date(b.startAt).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'})}{b.customTimeRequest&&<small>Time request</small>}</td><td>{money(b.totalPrice)}</td><td><span className={`status ${b.status.toLowerCase()}`}>{b.status}</span></td><td><select aria-label={`Update ${b.customerName} booking`} value={b.status} onChange={e=>onUpdate(b.id,e.target.value)}>{['PENDING','CONFIRMED','CANCELLED','COMPLETED','NO_SHOW'].map(s=><option key={s}>{s}</option>)}</select></td></tr>)}</tbody></table></div>:<div className="empty-inline">No bookings have been made yet.</div>}</div>}
-function Announcements({onError}:{onError:(e:string)=>void}){const [items,setItems]=useState<any[]>([]),[title,setTitle]=useState(''),[message,setMessage]=useState(''),[publishAt,setPublishAt]=useState(''),[startAt,setStartAt]=useState(''),[endAt,setEndAt]=useState('');const load=()=>api<any[]>('/admin/announcements').then(setItems).catch(e=>onError(e.message));useEffect(()=>{load()},[]);async function create(e:React.FormEvent){e.preventDefault();try{await api('/admin/announcements',{method:'POST',body:JSON.stringify({title,message,...(publishAt?{publishAt:new Date(publishAt).toISOString()}:{}),...(startAt?{startAt:new Date(startAt).toISOString()}:{}),...(endAt?{endAt:new Date(endAt).toISOString()}:{})})});setTitle('');setMessage('');setPublishAt('');setStartAt('');setEndAt('');load()}catch(e){onError((e as Error).message)}}return <div className="admin-panel"><h2>Create an announcement</h2><form className="admin-form" onSubmit={create}><label>Title<input required value={title} onChange={e=>setTitle(e.target.value)}/></label><label>Message<textarea required value={message} onChange={e=>setMessage(e.target.value)}/></label><label>Publish at (optional)<input type="datetime-local" value={publishAt} onChange={e=>setPublishAt(e.target.value)}/></label><label>Visible from (optional)<input type="datetime-local" value={startAt} onChange={e=>setStartAt(e.target.value)}/></label><label>Visible until (optional)<input type="datetime-local" value={endAt} onChange={e=>setEndAt(e.target.value)}/></label><button className="button primary">{publishAt?'Schedule announcement':'Publish now'}</button></form><h2>Announcements</h2>{items.map(n=><div className="notice-admin" key={n.id}><div><strong>{n.title}</strong><p>{n.message}</p><small>{new Date(n.publishAt).toLocaleString()} · {n.active?'Active':'Inactive'}</small></div><button onClick={async()=>{await api(`/admin/announcements/${n.id}`,{method:'PATCH',body:JSON.stringify({active:!n.active})});load()}}>{n.active?'Deactivate':'Activate'}</button></div>)}</div>}
-function GalleryAdmin({onError}:{onError:(e:string)=>void}){const [category,setCategory]=useState('HAIRCUT'),[caption,setCaption]=useState(''),[file,setFile]=useState<File|null>(null),[items,setItems]=useState<any[]>([]);const load=()=>api<any[]>('/admin/gallery').then(setItems).catch(e=>onError(e.message));useEffect(()=>{load()},[]);async function submit(e:React.FormEvent){e.preventDefault();if(!file)return;const form=new FormData();form.append('image',file);form.append('category',category);form.append('caption',caption);try{await api('/admin/gallery',{method:'POST',body:form});setFile(null);setCaption('');load()}catch(e){onError((e as Error).message)}}async function edit(item:any){const nextCaption=prompt('Photo caption',item.caption||'');if(nextCaption===null)return;const nextCategory=prompt('Category: HAIRCUT, BEARD_STYLING, FACIAL, HAIR_SPA, HAIR_COLOR, OTHER',item.category);if(!nextCategory)return;const displayOrder=Number(prompt('Display order',String(item.displayOrder||0)));try{await api(`/admin/gallery/${item.id}`,{method:'PATCH',body:JSON.stringify({caption:nextCaption,category:nextCategory,displayOrder})});load()}catch(e){onError((e as Error).message)}}return <div className="admin-panel"><h2>Add a gallery photo</h2><form className="admin-form" onSubmit={submit}><label>Photo<input required type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>setFile(e.target.files?.[0]||null)}/></label><label>Category<select value={category} onChange={e=>setCategory(e.target.value)}>{['HAIRCUT','BEARD_STYLING','FACIAL','HAIR_SPA','HAIR_COLOR','OTHER'].map(c=><option key={c}>{c}</option>)}</select></label><label>Caption<input value={caption} onChange={e=>setCaption(e.target.value)}/></label><button className="button primary">Upload photo</button></form><div className="admin-gallery">{items.map(i=><div key={i.id}><img src={i.imageUrl} alt={i.caption||i.category}/><button onClick={()=>edit(i)}>Edit details / order</button><button onClick={async()=>{if(confirm('Remove this photo from the gallery?')){await api(`/admin/gallery/${i.id}`,{method:'DELETE'});load()}}}>Remove</button></div>)}</div></div>}
-function SettingsAdmin({onError}:{onError:(e:string)=>void}){const [s,setS]=useState<any>({}),[hours,setHours]=useState('{}'),[holidays,setHolidays]=useState('');useEffect(()=>{api<any>('/settings').then(x=>{setS(x);setHours(JSON.stringify(x.openingHours||{},null,2));setHolidays((x.holidays||[]).join(', '))}).catch(e=>onError(e.message))},[]);async function save(e:React.FormEvent){e.preventDefault();try{await api('/admin/settings',{method:'PATCH',body:JSON.stringify({...s,openingHours:JSON.parse(hours),holidays:holidays.split(',').map(x=>x.trim()).filter(Boolean)})});alert('Salon settings saved.')}catch(e){onError((e as Error).message)}}return <div className="admin-panel"><h2>Salon details</h2><form className="admin-form settings-form" onSubmit={save}>{[['salonName','Salon name'],['ownerName','Owner name'],['ownerBio','Owner introduction'],['address','Address'],['contactPhone','Phone number'],['mapUrl','Map link'],['instagramUrl','Instagram URL'],['facebookUrl','Facebook URL'],['whatsappUrl','WhatsApp URL']].map(([k,label])=><label key={k}>{label}<input value={s[k]||''} onChange={e=>setS({...s,[k]:e.target.value})}/></label>)}<label>Opening hours by weekday (JSON)<textarea value={hours} onChange={e=>setHours(e.target.value)}/></label><label>Holiday dates (comma separated, YYYY-MM-DD)<input value={holidays} onChange={e=>setHolidays(e.target.value)}/></label><label>Weekly closed day<input value={s.closedDay||''} onChange={e=>setS({...s,closedDay:e.target.value})}/></label><label>Slot interval in minutes<input type="number" min="15" max="180" value={s.slotIntervalMinutes||30} onChange={e=>setS({...s,slotIntervalMinutes:Number(e.target.value)})}/></label><label>Booking capacity<input type="number" min="1" max="10" value={s.capacity||1} onChange={e=>setS({...s,capacity:Number(e.target.value)})}/></label><label>Booking lead time (minutes)<input type="number" min="0" value={s.leadTimeMinutes||0} onChange={e=>setS({...s,leadTimeMinutes:Number(e.target.value)})}/></label><button className="button primary">Save settings</button></form><h2>Change admin password</h2><PasswordChange onError={onError}/></div>}
-function PasswordChange({onError}:{onError:(s:string)=>void}){const [current,setCurrent]=useState(''),[next,setNext]=useState(''),[confirmNext,setConfirmNext]=useState('');async function submit(e:React.FormEvent){e.preventDefault();if(next.length<12){onError('Choose a password with at least 12 characters.');return}if(next!==confirmNext){onError('The new password fields do not match.');return}try{await api('/admin/password',{method:'POST',body:JSON.stringify({currentPassword:current,newPassword:next})});alert('Password changed. Please sign in again.');await api('/admin/logout',{method:'POST'});location.reload()}catch(e){onError((e as Error).message)}}return <form className="admin-form" onSubmit={submit}><label>Current password<input required type="password" autoComplete="current-password" value={current} onChange={e=>setCurrent(e.target.value)}/></label><label>New password (12+ characters)<input required minLength={12} type="password" autoComplete="new-password" value={next} onChange={e=>setNext(e.target.value)}/></label><label>Confirm new password<input required type="password" autoComplete="new-password" value={confirmNext} onChange={e=>setConfirmNext(e.target.value)}/></label><button className="button outline">Change password</button></form>}
-function AdminGate(){const [authenticated,setAuthenticated]=useState(false),[checking,setChecking]=useState(true);useEffect(()=>{api('/admin/me').then(()=>setAuthenticated(true)).catch(()=>{}).finally(()=>setChecking(false))},[]);if(checking)return <div className="loading-screen">Loading workspace…</div>;return authenticated?<Admin onLogout={()=>setAuthenticated(false)}/>:<AdminLogin onLogin={()=>setAuthenticated(true)}/>}
-export default function App(){return <Routes><Route path="/" element={<Home/>}/><Route path="/services" element={<Services/>}/><Route path="/gallery" element={<Gallery/>}/><Route path="/profile" element={<Profile/>}/><Route path="/booking" element={<Booking/>}/><Route path="/admin/*" element={<AdminGate/>}/><Route path="*" element={<Home/>}/></Routes>}
 
+const money = (n: number) => `₹${n.toLocaleString('en-IN')}`;
 
+async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const response = await fetch(`/api${path}`, {
+    ...options,
+    credentials: 'include',
+    headers: {
+      ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
+      ...options.headers
+    }
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || 'Unable to complete that request.');
+  return data as T;
+}
 
+function Brand() {
+  return (
+    <Link to="/" className="brand">
+      <span className="brand-mark"><Scissors size={21} /></span>
+      <span>Fredo <i>All of The</i><small>MEN’S SALON &amp; GROOMING</small></span>
+    </Link>
+  );
+}
 
+function Header() {
+  const [open, setOpen] = useState(false);
+  const [notices, setNotices] = useState<any[]>([]);
+  const [show, setShow] = useState(false);
 
+  useEffect(() => {
+    let visitor = localStorage.getItem('fredo_visitor_id');
+    if (!visitor) {
+      visitor = crypto.randomUUID?.() || `${Date.now()}-${Math.random()}`;
+      localStorage.setItem('fredo_visitor_id', visitor);
+    }
+    api<any[]>(`/announcements?visitorId=${encodeURIComponent(visitor)}`).then(setNotices).catch(() => {});
+  }, []);
 
+  async function markRead(id: string) {
+    const visitor = localStorage.getItem('fredo_visitor_id') || '';
+    try {
+      await api(`/announcements/${id}/read`, { method: 'POST', body: JSON.stringify({ visitorId: visitor }) });
+      setNotices(items => items.map(n => n.id === id ? { ...n, read: true } : n));
+    } catch {}
+  }
 
+  return (
+    <header className="header">
+      <button className="icon-button mobile-menu" aria-label="Toggle navigation" onClick={() => setOpen(!open)}>
+        {open ? <X /> : <Menu />}
+      </button>
+      <Brand />
+      <nav className={open ? 'nav nav-open' : 'nav'}>
+        {[
+          ['Home', '/'],
+          ['Services', '/services'],
+          ['Gallery', '/gallery'],
+          ['Booking', '/booking'],
+          ['Profile', '/profile']
+        ].map(([label, path]) => (
+          <NavLink key={path} to={path} onClick={() => setOpen(false)}>
+            {label}
+          </NavLink>
+        ))}
+      </nav>
+      <div className="head-actions">
+        <button className="icon-button notification-trigger" aria-label="Announcements" onClick={() => setShow(!show)}>
+          <Bell size={20} />
+          {notices.some(n => !n.read) && <span className="notify-dot" />}
+        </button>
+        <Link className="icon-button profile-link" to="/profile" aria-label="Salon profile">
+          <UserRound size={19} />
+        </Link>
+      </div>
+      {show && (
+        <div className="notice-pop">
+          <b>Salon announcements</b>
+          {notices.length ? (
+            notices.map(n => (
+              <article key={n.id} className={n.read ? 'read' : ''}>
+                <strong>{n.title}</strong>
+                <p>{n.message}</p>
+                {!n.read && <button className="text-link" onClick={() => markRead(n.id)}>Mark as read</button>}
+              </article>
+            ))
+          ) : (
+            <p>No new announcements.</p>
+          )}
+        </div>
+      )}
+    </header>
+  );
+}
 
+function Footer() {
+  return (
+    <footer className="footer">
+      <Brand />
+      <p>Style, care and confidence.</p>
+      <div className="foot-links">
+        <Link to="/services">Services</Link>
+        <Link to="/gallery">Gallery</Link>
+        <Link to="/booking">Book a visit</Link>
+        <Link to="/profile">Contact</Link>
+        <Link to="/admin">Admin</Link>
+      </div>
+      <small>© {new Date().getFullYear()} Fredo All of The. Made for a considered grooming experience.</small>
+    </footer>
+  );
+}
 
+function Layout({ children }: { children: React.ReactNode }) {
+  return (
+    <>
+      <Header />
+      <main>{children}</main>
+      <Footer />
+      <MobileNav />
+    </>
+  );
+}
+
+function MobileNav() {
+  return (
+    <nav className="mobile-nav">
+      {[
+        ['Home', '/', '⌂'],
+        ['Book', '/booking', '▦'],
+        ['Services', '/services', '✂'],
+        ['Gallery', '/gallery', '▧'],
+        ['Profile', '/profile', '◉']
+      ].map(([n, p, i]) => (
+        <NavLink key={p} to={p}>
+          <span>{i}</span>
+          {n}
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
+
+function Eyebrow({ children }: { children: React.ReactNode }) {
+  return <div className="eyebrow">{children}</div>;
+}
+
+function Title({ eyebrow, title, copy }: { eyebrow: string; title: React.ReactNode; copy?: string }) {
+  return (
+    <div className="page-title">
+      <Eyebrow>{eyebrow}</Eyebrow>
+      <h1>{title}</h1>
+      {copy && <p>{copy}</p>}
+      <span className="gold-rule" />
+    </div>
+  );
+}
+
+function useServices() {
+  const [services, setServices] = useState<Service[]>([]);
+  useEffect(() => {
+    api<Service[]>('/services')
+      .then(x =>
+        setServices(
+          x.map((s, i) => ({
+            ...s,
+            id: s.id || (s as any)._id,
+            imageUrl: s.imageUrl || fallbackImages[i % 6]
+          }))
+        )
+      )
+      .catch(() => {});
+  }, []);
+  return services;
+}
+
+function ServiceCard({ service, compact = false }: { service: Service; compact?: boolean }) {
+  const serviceId = service.id || (service as any)._id;
+  return (
+    <article className={`service-card ${compact ? 'compact' : ''}`}>
+      <div className="service-photo">
+        <img loading="lazy" src={service.imageUrl || fallbackImages[0]} alt={`${service.name} at Fredo salon`} />
+        <span className="photo-number">01</span>
+      </div>
+      <div className="service-info">
+        <div className="service-meta">
+          <span className="eyebrow">{service.category.replace('_', ' ')}</span>
+          <span className="duration"><Clock3 size={14} />{service.durationMinutes} min</span>
+        </div>
+        <h3>{service.name}</h3>
+        <p>{service.description}</p>
+        <div className="service-bottom">
+          <strong>{money(service.price)}</strong>
+          <Link className="text-link" to={`/booking?service=${serviceId}`}>
+            Reserve <ArrowRight size={16} />
+          </Link>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function Home() {
+  const services = useServices();
+  return (
+    <Layout>
+      <section className="hero">
+        <img className="hero-image" src={fallbackImages[0]} alt="Premium barber chair and grooming studio" />
+        <div className="hero-shade" />
+        <div className="hero-content">
+          <Eyebrow>Haircut&nbsp; · &nbsp;Beard&nbsp; · &nbsp;Skincare</Eyebrow>
+          <h1>Look sharp.<br />Feel <em>confident.</em></h1>
+          <p>A modern men’s salon for considered cuts, precise grooming and a little time for yourself.</p>
+          <div className="button-row">
+            <Link className="button primary" to="/booking"><CalendarDays size={18} />Book appointment</Link>
+            <Link className="button outline" to="/services">Explore services <ArrowRight size={17} /></Link>
+          </div>
+          <div className="hero-caption"><span /> Thoughtful grooming, every time</div>
+        </div>
+        <div className="hero-vertical">FREDO ALL OF THE — EST. FOR YOUR STYLE</div>
+      </section>
+      <section className="value-strip">
+        <div><Scissors /><span>Experienced<br />stylists</span></div>
+        <div><Sparkles /><span>Premium<br />experience</span></div>
+        <div><ShieldCheck /><span>Quality<br />products</span></div>
+        <div><Clock3 /><span>Time made<br />for you</span></div>
+      </section>
+      <section className="section-wrap">
+        <div className="section-heading">
+          <div><Eyebrow>Our edit</Eyebrow><h2>Signature <em>services</em></h2></div>
+          <Link className="text-link" to="/services">View all services <ArrowRight size={16} /></Link>
+        </div>
+        <div className="service-grid">
+          {services.slice(0, 3).map(s => <ServiceCard key={s.id || (s as any)._id} service={s} />)}
+        </div>
+      </section>
+      <section className="about-band">
+        <img src={fallbackImages[5]} alt="A calm, warm salon interior" />
+        <div>
+          <Eyebrow>The Fredo experience</Eyebrow>
+          <h2>Good grooming.<br /><em>Good energy.</em></h2>
+          <p>We believe the right cut is personal. Our team takes the time to understand your style and make every visit feel easy.</p>
+          <Link className="text-link" to="/profile">Meet your salon <ArrowRight size={16} /></Link>
+        </div>
+      </section>
+      <section className="section-wrap gallery-preview">
+        <div className="section-heading">
+          <div><Eyebrow>Selected work</Eyebrow><h2>Details make <em>the look.</em></h2></div>
+          <Link className="text-link" to="/gallery">Explore gallery <ArrowRight size={16} /></Link>
+        </div>
+        <div className="preview-grid">
+          {fallbackImages.slice(1, 5).map((src, i) => (
+            <img key={src} src={src} alt={`Salon grooming work ${i + 1}`} loading="lazy" />
+          ))}
+        </div>
+      </section>
+      <section className="booking-cta">
+        <Eyebrow>Your chair is waiting</Eyebrow>
+        <h2>Make time for <em>yourself.</em></h2>
+        <Link className="button primary" to="/booking">Book your visit <ArrowRight size={17} /></Link>
+      </section>
+    </Layout>
+  );
+}
+
+function Services() {
+  const services = useServices();
+  const [filter, setFilter] = useState('All');
+  const cats = ['All', 'Hair', 'Beard', 'Skincare', 'Color', 'Combo'];
+  const shown = services.filter(s =>
+    filter === 'All' ||
+    (filter === 'Hair' ? s.category === 'HAIR' :
+     filter === 'Beard' ? s.category === 'BEARD' :
+     filter === 'Skincare' ? s.category === 'SKINCARE' :
+     filter === 'Color' ? s.category === 'COLOR' :
+     s.category === 'COMBO')
+  );
+  return (
+    <Layout>
+      <div className="inner-page">
+        <Title eyebrow="The service menu" title={<>Grooming, <em>considered.</em></>} copy="Expert care, modern style and a refreshing experience — all in one place." />
+        <div className="filter-row">
+          {cats.map(c => (
+            <button className={`filter-chip ${filter === c ? 'selected' : ''}`} onClick={() => setFilter(c)} key={c}>
+              {c}
+            </button>
+          ))}
+        </div>
+        <div className="service-list">
+          {shown.map(s => <ServiceCard key={s.id || (s as any)._id} service={s} compact />)}
+        </div>
+      </div>
+    </Layout>
+  );
+}
+
+function Gallery() {
+  const [items, setItems] = useState<any[]>([]);
+  const [category, setCategory] = useState('ALL');
+  const [lightbox, setLightbox] = useState<any>(null);
+
+  useEffect(() => {
+    api<any[]>('/gallery').then(setItems).catch(() => {});
+  }, []);
+
+  const cats = ['ALL', 'HAIRCUT', 'BEARD_STYLING', 'FACIAL', 'HAIR_SPA', 'HAIR_COLOR', 'OTHER'];
+  const shown = items.filter(i => category === 'ALL' || i.category === category);
+
+  return (
+    <Layout>
+      <div className="inner-page">
+        <Title eyebrow="The gallery" title={<>Styles, cuts &amp;<br /><em>transformations.</em></>} copy="A glimpse of the work, the craft and the details in between." />
+        <div className="filter-row">
+          {cats.map(c => (
+            <button onClick={() => setCategory(c)} className={`filter-chip ${category === c ? 'selected' : ''}`} key={c}>
+              {c === 'ALL' ? 'All' : c.replace('_', ' ')}
+            </button>
+          ))}
+        </div>
+        {shown.length ? (
+          <div className="gallery-grid">
+            {shown.map(i => (
+              <button key={i.id || i._id} className="gallery-tile" onClick={() => setLightbox(i)}>
+                <img src={i.imageUrl} loading="lazy" alt={i.caption || i.category} />
+                <span>{i.caption || i.category.replace('_', ' ')}</span>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className="empty-state">
+            <Scissors />
+            <h3>{items.length ? 'No photos in this category yet' : 'The gallery is taking shape.'}</h3>
+            <p>Check back soon for new work from the Fredo team.</p>
+          </div>
+        )}
+      </div>
+      {lightbox && (
+        <div className="lightbox" onClick={() => setLightbox(null)}>
+          <button aria-label="Close image"><X /></button>
+          <img src={lightbox.imageUrl} alt={lightbox.caption} />
+          <p>{lightbox.caption}</p>
+        </div>
+      )}
+    </Layout>
+  );
+}
+
+function Profile() {
+  const [s, setS] = useState<any>({});
+  useEffect(() => {
+    api<any>('/settings').then(setS).catch(() => {});
+  }, []);
+  return (
+    <Layout>
+      <div className="inner-page">
+        <section className="profile-hero">
+          <div className="owner-image">
+            <img src={s.ownerImageUrl || fallbackImages[2]} alt="Salon owner portrait placeholder" />
+          </div>
+          <div>
+            <Eyebrow>Meet the owner</Eyebrow>
+            <h1>{s.ownerName || 'Your salon, your style.'}</h1>
+            <h3>Founder &amp; Head Stylist</h3>
+            <p>{s.ownerBio || 'Thoughtful grooming begins with listening. The Fredo team is here to help you find a style that feels like you.'}</p>
+            <div className="social-row">
+              {s.instagramUrl && <a href={s.instagramUrl} target="_blank" rel="noreferrer"><Instagram /> Instagram</a>}
+              {s.facebookUrl && <a href={s.facebookUrl} target="_blank" rel="noreferrer">Facebook</a>}
+              {s.whatsappUrl && <a href={s.whatsappUrl} target="_blank" rel="noreferrer">WhatsApp</a>}
+              {s.contactPhone && <a href={`tel:${s.contactPhone}`}><Phone /> Call the salon</a>}
+            </div>
+          </div>
+        </section>
+        <section className="contact-panel">
+          <div>
+            <Eyebrow>Visit Fredo</Eyebrow>
+            <h2>Come as you are.<br /><em>Leave feeling sharp.</em></h2>
+            <p><MapPin /> {s.address || 'Salon address to be added'}</p>
+            <p><Phone /> {s.contactPhone || 'Contact number to be added'}</p>
+            <div className="hours-card">
+              <h3>Opening hours</h3>
+              {Object.entries(s.openingHours || {}).map(([day, hour]: [string, any]) => (
+                <p key={day}>{day}<span>{hour.closed ? 'Closed' : `${hour.open} - ${hour.close}`}</span></p>
+              ))}
+            </div>
+          </div>
+          <div className="map-card">
+            <MapPin size={30} />
+            <p>Find us in person</p>
+            {s.mapUrl ? (
+              <a className="text-link" href={s.mapUrl} target="_blank" rel="noreferrer">Get directions <ArrowRight size={15} /></a>
+            ) : (
+              <span className="muted">Map location coming soon</span>
+            )}
+          </div>
+        </section>
+        <section className="philosophy">
+          <Eyebrow>Our philosophy</Eyebrow>
+          <h2>Style is personal.<br /><em>Care should be too.</em></h2>
+          <p>Fredo All of The is a modern men’s salon focused on style, grooming and self-care. Clean cuts, precise work and a comfortable experience — with every visit.</p>
+        </section>
+      </div>
+    </Layout>
+  );
+}
+
+function CalendarPicker({
+  value,
+  minDate,
+  onChange
+}: {
+  value: string;
+  minDate: string;
+  onChange: (d: string) => void;
+}) {
+  const [viewDate, setViewDate] = useState(() => {
+    return value ? new Date(value + 'T00:00:00') : new Date();
+  });
+
+  const year = viewDate.getFullYear();
+  const month = viewDate.getMonth();
+
+  const prevMonth = () => {
+    setViewDate(new Date(year, month - 1, 1));
+  };
+
+  const nextMonth = () => {
+    setViewDate(new Date(year, month + 1, 1));
+  };
+
+  const monthName = viewDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+  const padDays = Array.from({ length: firstDay });
+  const days = Array.from({ length: daysInMonth }, (_, i) => i + 1);
+
+  const formatDateStr = (d: number) => {
+    const mm = String(month + 1).padStart(2, '0');
+    const dd = String(d).padStart(2, '0');
+    return `${year}-${mm}-${dd}`;
+  };
+
+  const todayStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+
+  return (
+    <div className="calendar-widget">
+      <div className="cal-header">
+        <button type="button" className="cal-nav-btn" onClick={prevMonth} aria-label="Previous month">
+          <ChevronLeft size={16} />
+        </button>
+        <strong>{monthName}</strong>
+        <button type="button" className="cal-nav-btn" onClick={nextMonth} aria-label="Next month">
+          <ChevronRight size={16} />
+        </button>
+      </div>
+      <div className="cal-weekdays">
+        {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(w => (
+          <span key={w}>{w}</span>
+        ))}
+      </div>
+      <div className="cal-days">
+        {padDays.map((_, i) => (
+          <span key={`pad-${i}`} className="cal-day pad" />
+        ))}
+        {days.map(d => {
+          const dateStr = formatDateStr(d);
+          const isPast = dateStr < minDate;
+          const isSelected = dateStr === value;
+          const isToday = dateStr === todayStr;
+
+          return (
+            <button
+              type="button"
+              key={d}
+              disabled={isPast}
+              className={`cal-day ${isSelected ? 'selected' : ''} ${isToday ? 'today' : ''}`}
+              onClick={() => onChange(dateStr)}
+            >
+              {d}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function Booking() {
+  const services = useServices();
+  const [query] = useSearchParams();
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [selected, setSelected] = useState<string[]>([]);
+  const [date, setDate] = useState('');
+  const [time, setTime] = useState('');
+  const [custom, setCustom] = useState(false);
+  const [slots, setSlots] = useState<string[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [done, setDone] = useState<Booking | null>(null);
+
+  useEffect(() => {
+    const id = query.get('service');
+    if (id && id !== 'undefined' && id !== 'null') {
+      setSelected([id]);
+    }
+  }, [query]);
+
+  const getServiceId = (s: Service) => s.id || (s as any)._id || '';
+  const active = services.filter(s => selected.includes(getServiceId(s)));
+  const duration = active.reduce((n, s) => n + s.durationMinutes, 0);
+  const price = active.reduce((n, s) => n + s.price, 0);
+
+  useEffect(() => {
+    if (date && selected.length) {
+      api<{ slots: string[] }>(`/availability?date=${date}&serviceIds=${selected.join(',')}`)
+        .then(x => setSlots(x.slots))
+        .catch(e => setError(e.message));
+    } else {
+      setSlots([]);
+    }
+  }, [date, selected.join(',')]);
+
+  const minDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date(Date.now() + 2 * 60 * 60 * 1000));
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    if (name.trim().length < 2) {
+      setError('Please enter your full name.');
+      return;
+    }
+    if (!/^\+?[0-9 ()-]{8,18}$/.test(phone)) {
+      setError('Please enter a valid phone number.');
+      return;
+    }
+    if (!selected.length) {
+      setError('Please choose at least one service.');
+      return;
+    }
+    if (!date) {
+      setError('Please select an appointment date.');
+      return;
+    }
+    if (!time) {
+      setError('Please choose or enter a valid time.');
+      return;
+    }
+    setLoading(true);
+    try {
+      const b = await api<Booking>('/bookings', {
+        method: 'POST',
+        body: JSON.stringify({
+          customerName: name,
+          customerPhone: phone,
+          serviceIds: selected,
+          date,
+          time,
+          customTimeRequest: custom
+        })
+      });
+      setDone(b);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Layout>
+      <div className="inner-page booking-page">
+        <Title eyebrow="Reserve your time" title={<>A little time<br /><em>for yourself.</em></>} copy="Choose your service and a time that works for you." />
+        <form onSubmit={submit}>
+          <div className="booking-step">
+            <div className="step-title">
+              <span>01</span>
+              <div>
+                <h2>Your details</h2>
+                <p>Just the essentials to hold your appointment.</p>
+              </div>
+            </div>
+            <div className="form-grid">
+              <label>
+                Full name
+                <input required minLength={2} value={name} onChange={e => setName(e.target.value)} placeholder="Your name" />
+              </label>
+              <label>
+                Phone number
+                <input required value={phone} onChange={e => setPhone(e.target.value)} placeholder="+91 98765 43210" type="tel" />
+              </label>
+            </div>
+          </div>
+
+          <div className="booking-step">
+            <div className="step-title">
+              <span>02</span>
+              <div>
+                <h2>Select service(s)</h2>
+                <p>Click to select the service(s) you want.</p>
+              </div>
+            </div>
+            <div className="booking-services">
+              {services.map((s, i) => {
+                const sid = getServiceId(s);
+                const isChosen = selected.includes(sid);
+                return (
+                  <button
+                    type="button"
+                    className={`booking-service ${isChosen ? 'chosen' : ''}`}
+                    onClick={() => {
+                      setSelected(v => v.includes(sid) ? v.filter(x => x !== sid) : [...v, sid]);
+                    }}
+                    key={sid || i}
+                  >
+                    <span className="select-check">{isChosen && <Check size={13} />}</span>
+                    <img src={s.imageUrl || fallbackImages[i % 6]} alt="" />
+                    <span className="booking-service-text">
+                      <strong>{s.name}</strong>
+                      <small>{s.durationMinutes} min</small>
+                      <b>{money(s.price)}</b>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            {active.length > 0 && (
+              <div className="booking-total">
+                <span>{active.length} service{active.length > 1 ? 's' : ''} · {duration} min</span>
+                <strong>{money(price)}</strong>
+              </div>
+            )}
+          </div>
+
+          <div className="booking-step">
+            <div className="step-title">
+              <span>03</span>
+              <div>
+                <h2>Choose a date</h2>
+                <p>Pick a date below or click the input to pop up the calendar.</p>
+              </div>
+            </div>
+            <div className="date-field-container">
+              <label className="date-field">
+                Appointment date
+                <div className="date-input-wrap">
+                  <input
+                    type="date"
+                    min={minDate}
+                    value={date}
+                    onClick={(e) => {
+                      try { (e.currentTarget as any).showPicker?.(); } catch {}
+                    }}
+                    onChange={e => {
+                      setDate(e.target.value);
+                      setTime('');
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="date-picker-icon-btn"
+                    aria-label="Open calendar"
+                    onClick={(e) => {
+                      const input = e.currentTarget.parentElement?.querySelector('input');
+                      try { (input as any)?.showPicker?.(); } catch { input?.focus(); }
+                    }}
+                  >
+                    <CalendarDays size={18} />
+                  </button>
+                </div>
+              </label>
+              <CalendarPicker
+                value={date}
+                minDate={minDate}
+                onChange={(d) => {
+                  setDate(d);
+                  setTime('');
+                }}
+              />
+            </div>
+          </div>
+
+          <div className="booking-step">
+            <div className="step-title">
+              <span>04</span>
+              <div>
+                <h2>Choose a time</h2>
+                <p>Times reflect your selected service duration.</p>
+              </div>
+            </div>
+            {!date || !selected.length ? (
+              <p className="hint">Select services and a date to see available times.</p>
+            ) : slots.length ? (
+              <div className="time-grid">
+                {slots.map(slot => (
+                  <button
+                    type="button"
+                    key={slot}
+                    className={`time-chip ${time === slot && !custom ? 'selected' : ''}`}
+                    onClick={() => {
+                      setTime(slot);
+                      setCustom(false);
+                    }}
+                  >
+                    {new Date(`2000-01-01T${slot}`).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  className={`time-chip custom-chip ${custom ? 'selected' : ''}`}
+                  onClick={() => {
+                    setCustom(true);
+                    setTime('');
+                  }}
+                >
+                  Request a time
+                </button>
+              </div>
+            ) : (
+              <div className="empty-inline">
+                No standard slots available on this date.
+                <button type="button" className="text-link" onClick={() => { setCustom(true); setTime('10:00'); }}>
+                  Request a preferred time
+                </button>
+              </div>
+            )}
+            {custom && (
+              <label className="date-field custom-field">
+                Preferred time
+                <input
+                  type="time"
+                  required
+                  value={time}
+                  onClick={(e) => {
+                    try { (e.currentTarget as any).showPicker?.(); } catch {}
+                  }}
+                  onChange={e => setTime(e.target.value)}
+                />
+                <small>This is a custom request, pending salon confirmation.</small>
+              </label>
+            )}
+          </div>
+
+          {error && <div className="form-error" role="alert">{error}</div>}
+
+          <div className="booking-submit">
+            <div>
+              <span>Estimated total</span>
+              <strong>{money(price)}</strong>
+            </div>
+            <button className="button primary" disabled={loading || !selected.length}>
+              {loading ? 'Saving your booking…' : <>Confirm booking <ArrowRight size={18} /></>}
+            </button>
+          </div>
+        </form>
+      </div>
+
+      {done && (
+        <div className="modal-backdrop">
+          <div className="confirm-modal">
+            <button className="modal-close" onClick={() => setDone(null)} aria-label="Close"><X /></button>
+            <div className="confirm-icon"><Check /></div>
+            <Eyebrow>{done.status === 'PENDING' ? 'Request received' : 'Your appointment is set'}</Eyebrow>
+            <h2>{done.status === 'PENDING' ? 'Time request sent.' : 'You’re in the chair.'}</h2>
+            <p>
+              {done.status === 'PENDING'
+                ? 'Your preferred time is pending confirmation from the salon.'
+                : 'Your booking has been confirmed. Save these details for your visit.'}
+            </p>
+            <div className="confirm-detail">
+              <span>Reference</span><strong>{done.reference}</strong>
+              <span>Name</span><strong>{done.customerName}</strong>
+              <span>Phone</span><strong>•••• {done.customerPhone.slice(-4)}</strong>
+              <span>Services</span><strong>{done.services.map(s => s.serviceNameSnapshot).join(', ')}</strong>
+              <span>Date &amp; time</span><strong>{new Date(done.startAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' })}</strong>
+              <span>Estimated total</span><strong>{money(done.totalPrice)}</strong>
+              <span>Status</span><strong>{done.status}</strong>
+            </div>
+            <button className="button primary full" onClick={() => window.print()}>Print / save confirmation</button>
+            <p className="screenshot-tip">Keep this reference handy for future updates.</p>
+          </div>
+        </div>
+      )}
+    </Layout>
+  );
+}
+
+function AdminLogin({ onLogin }: { onLogin: () => void }) {
+  const [username, setUser] = useState('');
+  const [password, setPass] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const navigate = useNavigate();
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      await api('/admin/login', { method: 'POST', body: JSON.stringify({ username, password }) });
+      onLogin();
+      navigate('/admin/dashboard');
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="admin-login">
+      <Brand />
+      <Eyebrow>Salon management</Eyebrow>
+      <h1>Good to see<br /><em>you again.</em></h1>
+      <form onSubmit={submit}>
+        <label>
+          Username
+          <input value={username} onChange={e => setUser(e.target.value)} required autoComplete="username" />
+        </label>
+        <label>
+          Password
+          <input type="password" value={password} onChange={e => setPass(e.target.value)} required autoComplete="current-password" />
+        </label>
+        {error && <div className="form-error">{error}</div>}
+        <button className="button primary full" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+      </form>
+      <Link className="text-link" to="/">← Return to customer site</Link>
+    </div>
+  );
+}
+
+function Admin({ onLogout }: { onLogout: () => void }) {
+  const [stats, setStats] = useState<any>({});
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [services, setServices] = useState<Service[]>([]);
+  const [tab, setTab] = useState('overview');
+  const [error, setError] = useState('');
+  const [q, setQ] = useState('');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const load = () =>
+    Promise.all([
+      api<any>('/admin/stats'),
+      api<any>('/admin/bookings').then(x => x.items),
+      api<Service[]>('/admin/services')
+    ])
+      .then(([a, b, c]) => {
+        setStats(a);
+        setBookings(b);
+        setServices(c);
+      })
+      .catch(e => {
+        setError(e.message);
+        if (e.message.includes('sign')) onLogout();
+      });
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  async function updateBooking(id: string, status: string) {
+    if (!confirm(`Change booking status to ${status.toLowerCase()}?`)) return;
+    try {
+      await api(`/admin/bookings/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) });
+      load();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  async function savePrice(s: Service) {
+    const serviceId = s.id || (s as any)._id;
+    const name = prompt(`Service name`, s.name);
+    if (name === null) return;
+    const description = prompt(`Description`, s.description);
+    if (description === null) return;
+    const price = Number(prompt(`Price in rupees`, String(s.price)));
+    const durationMinutes = Number(prompt(`Duration in minutes`, String(s.durationMinutes)));
+    const category = prompt(`Category`, s.category) || s.category;
+    const displayOrder = Number(prompt(`Display order`, String(s.displayOrder || 0)));
+    const imageUrl = prompt(`Service image URL (optional)`, s.imageUrl || '') || '';
+    if (Number.isNaN(price) || Number.isNaN(durationMinutes)) return;
+    try {
+      await api(`/admin/services/${serviceId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ name, description, price, durationMinutes, category, displayOrder, imageUrl })
+      });
+      load();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  const tabs: [string, string, string][] = [
+    ['overview', '◫', 'Overview'],
+    ['bookings', '▦', 'Bookings'],
+    ['services', '✂', 'Services & pricing'],
+    ['announcements', '♧', 'Announcements'],
+    ['gallery', '▧', 'Gallery manager'],
+    ['settings', '⚙', 'Salon settings']
+  ];
+
+  return (
+    <div className="admin-shell">
+      {/* Mobile / Tablet Top Navigation Header */}
+      <div className="admin-mobile-bar">
+        <Brand />
+        <div className="admin-mobile-controls">
+          <Link className="admin-site-link" to="/">View Site</Link>
+          <button
+            className="icon-button"
+            aria-label="Toggle admin navigation"
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+          >
+            {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
+          </button>
+        </div>
+      </div>
+
+      <aside className={`admin-side ${mobileMenuOpen ? 'mobile-open' : ''}`}>
+        <div className="admin-side-header">
+          <Brand />
+          <button className="icon-button admin-side-close" onClick={() => setMobileMenuOpen(false)} aria-label="Close menu">
+            <X size={18} />
+          </button>
+        </div>
+        <span className="admin-label">WORKSPACE</span>
+        <div className="admin-side-tabs">
+          {tabs.map(([id, icon, label]) => (
+            <button
+              key={id}
+              className={tab === id ? 'active' : ''}
+              onClick={() => {
+                setTab(id);
+                setMobileMenuOpen(false);
+              }}
+            >
+              <span>{icon}</span>{label}
+            </button>
+          ))}
+        </div>
+        <div className="admin-side-footer">
+          <button
+            className="logout"
+            onClick={async () => {
+              await api('/admin/logout', { method: 'POST' });
+              onLogout();
+            }}
+          >
+            Sign out
+          </button>
+          <Link className="back-site" to="/">← Customer website</Link>
+        </div>
+      </aside>
+
+      <main className="admin-main">
+        <header className="admin-top">
+          <div>
+            <Eyebrow>Fredo All of The</Eyebrow>
+            <h1>
+              {tab === 'overview' ? 'Dashboard' :
+               tab === 'bookings' ? 'Appointments' :
+               tab === 'services' ? 'Services & pricing' :
+               tab === 'announcements' ? 'Announcements' :
+               tab === 'gallery' ? 'Gallery manager' :
+               'Salon settings'}
+            </h1>
+          </div>
+          <button className="button outline" onClick={load}>Refresh <ArrowDown size={15} /></button>
+        </header>
+
+        {error && <div className="form-error">{error}</div>}
+
+        {tab === 'overview' && (
+          <>
+            <div className="stats-grid">
+              {[
+                ['Today’s bookings', stats.todayBookings ?? '—'],
+                ['Total bookings', stats.totalBookings ?? '—'],
+                ['Pending', stats.pending ?? '—'],
+                ['Confirmed', stats.confirmed ?? '—'],
+                ['Active services', stats.activeServices ?? '—'],
+                ['Active notices', stats.activeNotifications ?? '—']
+              ].map(([a, b]) => (
+                <div className="stat-card" key={a}>
+                  <span>{a}</span>
+                  <strong>{b}</strong>
+                </div>
+              ))}
+            </div>
+            <AdminBookings bookings={bookings} onUpdate={updateBooking} />
+          </>
+        )}
+
+        {tab === 'bookings' && (
+          <>
+            <label className="search-box">
+              Search by customer or phone
+              <input value={q} onChange={e => setQ(e.target.value)} placeholder="Type name or phone number..." />
+            </label>
+            <AdminBookings
+              bookings={bookings.filter(b =>
+                b.customerName.toLowerCase().includes(q.toLowerCase()) || b.customerPhone.includes(q)
+              )}
+              onUpdate={updateBooking}
+            />
+          </>
+        )}
+
+        {tab === 'services' && (
+          <div className="admin-panel">
+            <div className="panel-heading">
+              <h2>Service catalogue</h2>
+              <button
+                className="button primary"
+                onClick={async () => {
+                  const name = prompt('Service name');
+                  if (name) {
+                    try {
+                      await api('/admin/services', {
+                        method: 'POST',
+                        body: JSON.stringify({
+                          name,
+                          description: '',
+                          price: Number(prompt('Price in rupees', '0')),
+                          durationMinutes: Number(prompt('Duration in minutes', '30')),
+                          category: 'HAIR'
+                        })
+                      });
+                      load();
+                    } catch (e) {
+                      setError((e as Error).message);
+                    }
+                  }
+                }}
+              >
+                Add service
+              </button>
+            </div>
+            <div className="admin-services-list">
+              {services.map(s => {
+                const serviceId = s.id || (s as any)._id;
+                return (
+                  <div className="admin-service-row" key={serviceId}>
+                    <div>
+                      <strong>{s.name}</strong>
+                      <small>{s.durationMinutes} min · {s.active ? 'Active' : 'Hidden'} · {s.category}</small>
+                    </div>
+                    <b>{money(s.price)}</b>
+                    <div className="admin-row-actions">
+                      <button onClick={() => savePrice(s)}>Edit</button>
+                      <button
+                        onClick={async () => {
+                          try {
+                            await api(`/admin/services/${serviceId}`, {
+                              method: 'PATCH',
+                              body: JSON.stringify({ active: !s.active })
+                            });
+                            load();
+                          } catch (e) {
+                            setError((e as Error).message);
+                          }
+                        }}
+                      >
+                        {s.active ? 'Disable' : 'Enable'}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {tab === 'announcements' && <Announcements onError={setError} />}
+        {tab === 'gallery' && <GalleryAdmin onError={setError} />}
+        {tab === 'settings' && <SettingsAdmin onError={setError} />}
+      </main>
+    </div>
+  );
+}
+
+function AdminBookings({ bookings, onUpdate }: { bookings: Booking[]; onUpdate: (id: string, s: string) => void }) {
+  return (
+    <div className="admin-panel">
+      <div className="panel-heading">
+        <h2>Appointments</h2>
+        <span>{bookings.length} total</span>
+      </div>
+      {bookings.length ? (
+        <div className="booking-table-wrap">
+          <table className="booking-table">
+            <thead>
+              <tr>
+                <th>Customer</th>
+                <th>Service</th>
+                <th>Date &amp; time</th>
+                <th>Total</th>
+                <th>Status</th>
+                <th>Update</th>
+              </tr>
+            </thead>
+            <tbody>
+              {bookings.map(b => {
+                const bookingId = b.id || (b as any)._id;
+                return (
+                  <tr key={bookingId}>
+                    <td>
+                      <strong>{b.customerName}</strong>
+                      <small>{b.customerPhone}</small>
+                    </td>
+                    <td>{b.services.map(s => s.serviceNameSnapshot).join(', ')}</td>
+                    <td>
+                      {new Date(b.startAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' })}
+                      {b.customTimeRequest && <small className="tag-pill">Custom request</small>}
+                    </td>
+                    <td>{money(b.totalPrice)}</td>
+                    <td><span className={`status ${b.status.toLowerCase()}`}>{b.status}</span></td>
+                    <td>
+                      <select aria-label={`Update ${b.customerName} booking`} value={b.status} onChange={e => onUpdate(bookingId, e.target.value)}>
+                        {['PENDING', 'CONFIRMED', 'CANCELLED', 'COMPLETED', 'NO_SHOW'].map(s => (
+                          <option key={s}>{s}</option>
+                        ))}
+                      </select>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <div className="empty-inline">No bookings have been made yet.</div>
+      )}
+    </div>
+  );
+}
+
+function Announcements({ onError }: { onError: (e: string) => void }) {
+  const [items, setItems] = useState<any[]>([]);
+  const [title, setTitle] = useState('');
+  const [message, setMessage] = useState('');
+  const [publishAt, setPublishAt] = useState('');
+  const [startAt, setStartAt] = useState('');
+  const [endAt, setEndAt] = useState('');
+
+  const load = () => api<any[]>('/admin/announcements').then(setItems).catch(e => onError(e.message));
+  useEffect(() => { load(); }, []);
+
+  async function create(e: React.FormEvent) {
+    e.preventDefault();
+    try {
+      await api('/admin/announcements', {
+        method: 'POST',
+        body: JSON.stringify({
+          title,
+          message,
+          ...(publishAt ? { publishAt: new Date(publishAt).toISOString() } : {}),
+          ...(startAt ? { startAt: new Date(startAt).toISOString() } : {}),
+          ...(endAt ? { endAt: new Date(endAt).toISOString() } : {})
+        })
+      });
+      setTitle('');
+      setMessage('');
+      setPublishAt('');
+      setStartAt('');
+      setEndAt('');
+      load();
+    } catch (e) {
+      onError((e as Error).message);
+    }
+  }
+
+  return (
+    <div className="admin-panel">
+      <h2>Create an announcement</h2>
+      <form className="admin-form" onSubmit={create}>
+        <label>Title<input required value={title} onChange={e => setTitle(e.target.value)} /></label>
+        <label>Message<textarea required value={message} onChange={e => setMessage(e.target.value)} /></label>
+        <label>Publish at (optional)<input type="datetime-local" value={publishAt} onChange={e => setPublishAt(e.target.value)} /></label>
+        <label>Visible from (optional)<input type="datetime-local" value={startAt} onChange={e => setStartAt(e.target.value)} /></label>
+        <label>Visible until (optional)<input type="datetime-local" value={endAt} onChange={e => setEndAt(e.target.value)} /></label>
+        <button className="button primary">{publishAt ? 'Schedule announcement' : 'Publish now'}</button>
+      </form>
+      <h2>Announcements</h2>
+      <div className="admin-notices-list">
+        {items.map(n => (
+          <div className="notice-admin" key={n.id || n._id}>
+            <div>
+              <strong>{n.title}</strong>
+              <p>{n.message}</p>
+              <small>{new Date(n.publishAt).toLocaleString()} · {n.active ? 'Active' : 'Inactive'}</small>
+            </div>
+            <button
+              onClick={async () => {
+                await api(`/admin/announcements/${n.id || n._id}`, { method: 'PATCH', body: JSON.stringify({ active: !n.active }) });
+                load();
+              }}
+            >
+              {n.active ? 'Deactivate' : 'Activate'}
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function GalleryAdmin({ onError }: { onError: (e: string) => void }) {
+  const [category, setCategory] = useState('HAIRCUT');
+  const [caption, setCaption] = useState('');
+  const [file, setFile] = useState<File | null>(null);
+  const [items, setItems] = useState<any[]>([]);
+  const [uploading, setUploading] = useState(false);
+
+  const load = () => api<any[]>('/admin/gallery').then(setItems).catch(e => onError(e.message));
+  useEffect(() => { load(); }, []);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!file) return;
+    setUploading(true);
+    const form = new FormData();
+    form.append('image', file);
+    form.append('category', category);
+    form.append('caption', caption);
+    try {
+      await api('/admin/gallery', { method: 'POST', body: form });
+      setFile(null);
+      setCaption('');
+      load();
+    } catch (e) {
+      onError((e as Error).message);
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function edit(item: any) {
+    const id = item.id || item._id;
+    const nextCaption = prompt('Photo caption', item.caption || '');
+    if (nextCaption === null) return;
+    const nextCategory = prompt('Category: HAIRCUT, BEARD_STYLING, FACIAL, HAIR_SPA, HAIR_COLOR, OTHER', item.category);
+    if (!nextCategory) return;
+    const displayOrder = Number(prompt('Display order', String(item.displayOrder || 0)));
+    try {
+      await api(`/admin/gallery/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ caption: nextCaption, category: nextCategory, displayOrder })
+      });
+      load();
+    } catch (e) {
+      onError((e as Error).message);
+    }
+  }
+
+  return (
+    <div className="admin-panel">
+      <h2>Add a gallery photo</h2>
+      <form className="admin-form" onSubmit={submit}>
+        <label>
+          Photo (JPG, PNG, WebP &le; 5MB)
+          <input required type="file" accept="image/png,image/jpeg,image/webp" onChange={e => setFile(e.target.files?.[0] || null)} />
+        </label>
+        <label>
+          Category
+          <select value={category} onChange={e => setCategory(e.target.value)}>
+            {['HAIRCUT', 'BEARD_STYLING', 'FACIAL', 'HAIR_SPA', 'HAIR_COLOR', 'OTHER'].map(c => (
+              <option key={c}>{c}</option>
+            ))}
+          </select>
+        </label>
+        <label>Caption<input value={caption} onChange={e => setCaption(e.target.value)} placeholder="Short style description..." /></label>
+        <button className="button primary" disabled={uploading}>
+          {uploading ? 'Uploading image…' : 'Upload photo'}
+        </button>
+      </form>
+      <h2>Gallery photos ({items.length})</h2>
+      <div className="admin-gallery">
+        {items.map(i => (
+          <div key={i.id || i._id} className="admin-gallery-item">
+            <img src={i.imageUrl} alt={i.caption || i.category} />
+            <div className="admin-gallery-info">
+              <span>{i.caption || i.category}</span>
+              <div className="admin-gallery-buttons">
+                <button onClick={() => edit(i)}>Edit</button>
+                <button
+                  className="danger-btn"
+                  onClick={async () => {
+                    if (confirm('Remove this photo from the gallery?')) {
+                      await api(`/admin/gallery/${i.id || i._id}`, { method: 'DELETE' });
+                      load();
+                    }
+                  }}
+                >
+                  Remove
+                </button>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function SettingsAdmin({ onError }: { onError: (e: string) => void }) {
+  const [s, setS] = useState<any>({});
+  const [hours, setHours] = useState('{}');
+  const [holidays, setHolidays] = useState('');
+
+  useEffect(() => {
+    api<any>('/settings')
+      .then(x => {
+        setS(x);
+        setHours(JSON.stringify(x.openingHours || {}, null, 2));
+        setHolidays((x.holidays || []).join(', '));
+      })
+      .catch(e => onError(e.message));
+  }, []);
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    try {
+      await api('/admin/settings', {
+        method: 'PATCH',
+        body: JSON.stringify({
+          ...s,
+          openingHours: JSON.parse(hours),
+          holidays: holidays.split(',').map(x => x.trim()).filter(Boolean)
+        })
+      });
+      alert('Salon settings saved.');
+    } catch (e) {
+      onError((e as Error).message);
+    }
+  }
+
+  return (
+    <div className="admin-panel">
+      <h2>Salon details</h2>
+      <form className="admin-form settings-form" onSubmit={save}>
+        {[
+          ['salonName', 'Salon name'],
+          ['ownerName', 'Owner name'],
+          ['ownerBio', 'Owner introduction'],
+          ['address', 'Address'],
+          ['contactPhone', 'Phone number'],
+          ['mapUrl', 'Map link'],
+          ['instagramUrl', 'Instagram URL'],
+          ['facebookUrl', 'Facebook URL'],
+          ['whatsappUrl', 'WhatsApp URL']
+        ].map(([k, label]) => (
+          <label key={k}>{label}<input value={s[k] || ''} onChange={e => setS({ ...s, [k]: e.target.value })} /></label>
+        ))}
+        <label>Opening hours by weekday (JSON)<textarea rows={6} value={hours} onChange={e => setHours(e.target.value)} /></label>
+        <label>Holiday dates (comma separated, YYYY-MM-DD)<input value={holidays} onChange={e => setHolidays(e.target.value)} /></label>
+        <label>Weekly closed day<input value={s.closedDay || ''} onChange={e => setS({ ...s, closedDay: e.target.value })} /></label>
+        <label>Slot interval in minutes<input type="number" min="15" max="180" value={s.slotIntervalMinutes || 30} onChange={e => setS({ ...s, slotIntervalMinutes: Number(e.target.value) })} /></label>
+        <label>Booking capacity<input type="number" min="1" max="10" value={s.capacity || 1} onChange={e => setS({ ...s, capacity: Number(e.target.value) })} /></label>
+        <label>Booking lead time (minutes)<input type="number" min="0" value={s.leadTimeMinutes || 0} onChange={e => setS({ ...s, leadTimeMinutes: Number(e.target.value) })} /></label>
+        <button className="button primary">Save settings</button>
+      </form>
+      <h2>Change admin password</h2>
+      <PasswordChange onError={onError} />
+    </div>
+  );
+}
+
+function PasswordChange({ onError }: { onError: (s: string) => void }) {
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const [confirmNext, setConfirmNext] = useState('');
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (next.length < 12) {
+      onError('Choose a password with at least 12 characters.');
+      return;
+    }
+    if (next !== confirmNext) {
+      onError('The new password fields do not match.');
+      return;
+    }
+    try {
+      await api('/admin/password', { method: 'POST', body: JSON.stringify({ currentPassword: current, newPassword: next }) });
+      alert('Password changed. Please sign in again.');
+      await api('/admin/logout', { method: 'POST' });
+      location.reload();
+    } catch (e) {
+      onError((e as Error).message);
+    }
+  }
+
+  return (
+    <form className="admin-form" onSubmit={submit}>
+      <label>Current password<input required type="password" autoComplete="current-password" value={current} onChange={e => setCurrent(e.target.value)} /></label>
+      <label>New password (12+ characters)<input required minLength={12} type="password" autoComplete="new-password" value={next} onChange={e => setNext(e.target.value)} /></label>
+      <label>Confirm new password<input required type="password" autoComplete="new-password" value={confirmNext} onChange={e => setConfirmNext(e.target.value)} /></label>
+      <button className="button outline">Change password</button>
+    </form>
+  );
+}
+
+function AdminGate() {
+  const [authenticated, setAuthenticated] = useState(false);
+  const [checking, setChecking] = useState(true);
+
+  useEffect(() => {
+    api('/admin/me')
+      .then(() => setAuthenticated(true))
+      .catch(() => {})
+      .finally(() => setChecking(false));
+  }, []);
+
+  if (checking) return <div className="loading-screen">Loading workspace…</div>;
+  return authenticated ? <Admin onLogout={() => setAuthenticated(false)} /> : <AdminLogin onLogin={() => setAuthenticated(true)} />;
+}
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/" element={<Home />} />
+      <Route path="/services" element={<Services />} />
+      <Route path="/gallery" element={<Gallery />} />
+      <Route path="/profile" element={<Profile />} />
+      <Route path="/booking" element={<Booking />} />
+      <Route path="/admin/*" element={<AdminGate />} />
+      <Route path="*" element={<Home />} />
+    </Routes>
+  );
+}
