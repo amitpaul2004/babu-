@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Route, Routes, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowDown, ArrowRight, Bell, CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, Instagram, MapPin, Menu, Phone, Scissors, ShieldCheck, Sparkles, UserRound, X } from 'lucide-react';
+import { ArrowRight, Bell, CalendarCheck, CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, Image as ImageIcon, Instagram, LayoutDashboard, LogOut, MapPin, Menu, Phone, RotateCw, Scissors, Settings as SettingsIcon, ShieldCheck, Sparkles, UserRound, X } from 'lucide-react';
 
 type Service = {
   id: string;
@@ -875,6 +875,7 @@ function Admin({ onLogout }: { onLogout: () => void }) {
   const [error, setError] = useState('');
   const [q, setQ] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   const load = () =>
     Promise.all([
@@ -895,6 +896,15 @@ function Admin({ onLogout }: { onLogout: () => void }) {
   useEffect(() => {
     load();
   }, []);
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await load();
+    } finally {
+      setTimeout(() => setRefreshing(false), 600);
+    }
+  };
 
   async function updateBooking(id: string, status: string) {
     if (!confirm(`Change booking status to ${status.toLowerCase()}?`)) return;
@@ -929,13 +939,13 @@ function Admin({ onLogout }: { onLogout: () => void }) {
     }
   }
 
-  const tabs: [string, string, string][] = [
-    ['overview', '◫', 'Overview'],
-    ['bookings', '▦', 'Bookings'],
-    ['services', '✂', 'Services & pricing'],
-    ['announcements', '♧', 'Announcements'],
-    ['gallery', '▧', 'Gallery manager'],
-    ['settings', '⚙', 'Salon settings']
+  const tabs: { id: string; icon: React.ReactNode; label: string }[] = [
+    { id: 'overview', icon: <LayoutDashboard size={18} />, label: 'Overview' },
+    { id: 'bookings', icon: <CalendarCheck size={18} />, label: 'Bookings' },
+    { id: 'services', icon: <Scissors size={18} />, label: 'Services & pricing' },
+    { id: 'announcements', icon: <Bell size={18} />, label: 'Announcements' },
+    { id: 'gallery', icon: <ImageIcon size={18} />, label: 'Gallery manager' },
+    { id: 'settings', icon: <SettingsIcon size={18} />, label: 'Salon settings' }
   ];
 
   return (
@@ -946,14 +956,22 @@ function Admin({ onLogout }: { onLogout: () => void }) {
         <div className="admin-mobile-controls">
           <Link className="admin-site-link" to="/">View Site</Link>
           <button
-            className="icon-button"
+            className="icon-button admin-hamburger-btn"
             aria-label="Toggle admin navigation"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
           >
-            {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
+            {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
         </div>
       </div>
+
+      {mobileMenuOpen && (
+        <div
+          className="admin-backdrop"
+          onClick={() => setMobileMenuOpen(false)}
+          aria-hidden="true"
+        />
+      )}
 
       <aside className={`admin-side ${mobileMenuOpen ? 'mobile-open' : ''}`}>
         <div className="admin-side-header">
@@ -964,16 +982,17 @@ function Admin({ onLogout }: { onLogout: () => void }) {
         </div>
         <span className="admin-label">WORKSPACE</span>
         <div className="admin-side-tabs">
-          {tabs.map(([id, icon, label]) => (
+          {tabs.map(t => (
             <button
-              key={id}
-              className={tab === id ? 'active' : ''}
+              key={t.id}
+              className={`admin-nav-item ${tab === t.id ? 'active' : ''}`}
               onClick={() => {
-                setTab(id);
+                setTab(t.id);
                 setMobileMenuOpen(false);
               }}
             >
-              <span>{icon}</span>{label}
+              <span className="admin-nav-icon">{t.icon}</span>
+              <span className="admin-nav-text">{t.label}</span>
             </button>
           ))}
         </div>
@@ -985,7 +1004,8 @@ function Admin({ onLogout }: { onLogout: () => void }) {
               onLogout();
             }}
           >
-            Sign out
+            <LogOut size={16} />
+            <span>Sign out</span>
           </button>
           <Link className="back-site" to="/">← Customer website</Link>
         </div>
@@ -1004,7 +1024,13 @@ function Admin({ onLogout }: { onLogout: () => void }) {
                'Salon settings'}
             </h1>
           </div>
-          <button className="button outline" onClick={load}>Refresh <ArrowDown size={15} /></button>
+          <button
+            className={`button outline admin-refresh-btn ${refreshing ? 'is-refreshing' : ''}`}
+            onClick={handleRefresh}
+            disabled={refreshing}
+          >
+            Refresh <RotateCw size={15} className={`refresh-icon ${refreshing ? 'spin-anim' : ''}`} />
+          </button>
         </header>
 
         {error && <div className="form-error">{error}</div>}
