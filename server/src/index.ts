@@ -475,7 +475,7 @@ const upload = multer({
 });
 
 app.get('/api/admin/gallery', protect, asyncRoute(async (_req, res) => {
-  const items = await GalleryImage.find().sort({ displayOrder: 1 }).lean();
+  const items = await GalleryImage.find({ active: { $ne: false } }).sort({ displayOrder: 1 }).lean();
   res.json(toClientList(items));
 }));
 
@@ -563,7 +563,7 @@ app.delete('/api/admin/gallery/:id', protect, asyncRoute(async (req, res) => {
     if (!response.ok) throw new Error('Image storage could not remove the photo.');
   }
 
-  await GalleryImage.findByIdAndUpdate(image._id, { $set: { active: false } });
+  await GalleryImage.findByIdAndDelete(image._id);
   res.json({ ok: true });
 }));
 

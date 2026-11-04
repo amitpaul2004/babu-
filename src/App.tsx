@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Route, Routes, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowRight, Bell, CalendarCheck, CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, Image as ImageIcon, Instagram, LayoutDashboard, LogOut, MapPin, Menu, Phone, RotateCw, Scissors, Settings as SettingsIcon, ShieldCheck, Sparkles, UserRound, X } from 'lucide-react';
+import { ArrowRight, CalendarDays, Check, Clock3, Instagram, MapPin, Phone, Scissors, ShieldCheck, Sparkles, X } from 'lucide-react';
 
 type Service = {
   id: string;
@@ -57,7 +57,7 @@ async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
 function Brand() {
   return (
     <Link to="/" className="brand">
-      <span className="brand-mark"><Scissors size={21} /></span>
+      <span className="brand-mark"><i className="bi bi-scissors" style={{ fontSize: 18 }}></i></span>
       <span>Fredo <i>All of The</i><small>MEN’S SALON &amp; GROOMING</small></span>
     </Link>
   );
@@ -88,7 +88,7 @@ function Header() {
   return (
     <header className="header">
       <button className="icon-button mobile-menu" aria-label="Toggle navigation" onClick={() => setOpen(!open)}>
-        {open ? <X /> : <Menu />}
+        {open ? <i className="bi bi-x-lg"></i> : <i className="bi bi-list" style={{ fontSize: 20 }}></i>}
       </button>
       <Brand />
       <nav className={open ? 'nav nav-open' : 'nav'}>
@@ -106,11 +106,11 @@ function Header() {
       </nav>
       <div className="head-actions">
         <button className="icon-button notification-trigger" aria-label="Announcements" onClick={() => setShow(!show)}>
-          <Bell size={20} />
+          <i className="bi bi-bell" style={{ fontSize: 17 }}></i>
           {notices.some(n => !n.read) && <span className="notify-dot" />}
         </button>
         <Link className="icon-button profile-link" to="/profile" aria-label="Salon profile">
-          <UserRound size={19} />
+          <i className="bi bi-person" style={{ fontSize: 18 }}></i>
         </Link>
       </div>
       {show && (
@@ -165,14 +165,14 @@ function MobileNav() {
   return (
     <nav className="mobile-nav">
       {[
-        ['Home', '/', '⌂'],
-        ['Book', '/booking', '▦'],
-        ['Services', '/services', '✂'],
-        ['Gallery', '/gallery', '▧'],
-        ['Profile', '/profile', '◉']
-      ].map(([n, p, i]) => (
+        ['Home', '/', 'bi-house'],
+        ['Book', '/booking', 'bi-calendar-check'],
+        ['Services', '/services', 'bi-scissors'],
+        ['Gallery', '/gallery', 'bi-images'],
+        ['Profile', '/profile', 'bi-person']
+      ].map(([n, p, icon]) => (
         <NavLink key={p} to={p}>
-          <span>{i}</span>
+          <span><i className={`bi ${icon}`}></i></span>
           {n}
         </NavLink>
       ))}
@@ -259,7 +259,7 @@ function Home() {
         <div className="hero-vertical">FREDO ALL OF THE — EST. FOR YOUR STYLE</div>
       </section>
       <section className="value-strip">
-        <div><Scissors /><span>Experienced<br />stylists</span></div>
+        <div><i className="bi bi-scissors" style={{ fontSize: 20 }}></i><span>Experienced<br />stylists</span></div>
         <div><Sparkles /><span>Premium<br />experience</span></div>
         <div><ShieldCheck /><span>Quality<br />products</span></div>
         <div><Clock3 /><span>Time made<br />for you</span></div>
@@ -442,88 +442,6 @@ function Profile() {
   );
 }
 
-function CalendarPicker({
-  value,
-  minDate,
-  onChange
-}: {
-  value: string;
-  minDate: string;
-  onChange: (d: string) => void;
-}) {
-  const [viewDate, setViewDate] = useState(() => {
-    return value ? new Date(value + 'T00:00:00') : new Date();
-  });
-
-  const year = viewDate.getFullYear();
-  const month = viewDate.getMonth();
-
-  const prevMonth = () => {
-    setViewDate(new Date(year, month - 1, 1));
-  };
-
-  const nextMonth = () => {
-    setViewDate(new Date(year, month + 1, 1));
-  };
-
-  const monthName = viewDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-  const firstDay = new Date(year, month, 1).getDay();
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-
-  const padDays = Array.from({ length: firstDay });
-  const days = Array.from({ length: daysInMonth }, (_, i) => i + 1);
-
-  const formatDateStr = (d: number) => {
-    const mm = String(month + 1).padStart(2, '0');
-    const dd = String(d).padStart(2, '0');
-    return `${year}-${mm}-${dd}`;
-  };
-
-  const todayStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
-
-  return (
-    <div className="calendar-widget">
-      <div className="cal-header">
-        <button type="button" className="cal-nav-btn" onClick={prevMonth} aria-label="Previous month">
-          <ChevronLeft size={16} />
-        </button>
-        <strong>{monthName}</strong>
-        <button type="button" className="cal-nav-btn" onClick={nextMonth} aria-label="Next month">
-          <ChevronRight size={16} />
-        </button>
-      </div>
-      <div className="cal-weekdays">
-        {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(w => (
-          <span key={w}>{w}</span>
-        ))}
-      </div>
-      <div className="cal-days">
-        {padDays.map((_, i) => (
-          <span key={`pad-${i}`} className="cal-day pad" />
-        ))}
-        {days.map(d => {
-          const dateStr = formatDateStr(d);
-          const isPast = dateStr < minDate;
-          const isSelected = dateStr === value;
-          const isToday = dateStr === todayStr;
-
-          return (
-            <button
-              type="button"
-              key={d}
-              disabled={isPast}
-              className={`cal-day ${isSelected ? 'selected' : ''} ${isToday ? 'today' : ''}`}
-              onClick={() => onChange(dateStr)}
-            >
-              {d}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
 function Booking() {
   const services = useServices();
   const [query] = useSearchParams();
@@ -676,7 +594,7 @@ function Booking() {
               <span>03</span>
               <div>
                 <h2>Choose a date</h2>
-                <p>Pick a date below or click the input to pop up the calendar.</p>
+                <p>Click the field to open the calendar.</p>
               </div>
             </div>
             <div className="date-field-container">
@@ -704,18 +622,10 @@ function Booking() {
                       try { (input as any)?.showPicker?.(); } catch { input?.focus(); }
                     }}
                   >
-                    <CalendarDays size={18} />
+                    <i className="bi bi-calendar-event" style={{ fontSize: 18 }}></i>
                   </button>
                 </div>
               </label>
-              <CalendarPicker
-                value={date}
-                minDate={minDate}
-                onChange={(d) => {
-                  setDate(d);
-                  setTime('');
-                }}
-              />
             </div>
           </div>
 
@@ -797,6 +707,11 @@ function Booking() {
       {done && (
         <div className="modal-backdrop">
           <div className="confirm-modal">
+            {/* Special printout card: only this appears when printing */}
+            <div className="print-only-card">
+              <h1>“You drop in, sit, you are in the chair.”</h1>
+            </div>
+
             <button className="modal-close" onClick={() => setDone(null)} aria-label="Close"><X /></button>
             <div className="confirm-icon"><Check /></div>
             <Eyebrow>{done.status === 'PENDING' ? 'Request received' : 'Your appointment is set'}</Eyebrow>
@@ -877,6 +792,26 @@ function Admin({ onLogout }: { onLogout: () => void }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
+  // Service modal state for adding and editing prices & services
+  const [serviceModal, setServiceModal] = useState<{
+    isOpen: boolean;
+    isEdit: boolean;
+    serviceId?: string;
+    name: string;
+    description: string;
+    price: number | string;
+    durationMinutes: number | string;
+    category: string;
+  }>({
+    isOpen: false,
+    isEdit: false,
+    name: '',
+    description: '',
+    price: '',
+    durationMinutes: 30,
+    category: 'HAIR'
+  });
+
   const load = () =>
     Promise.all([
       api<any>('/admin/stats'),
@@ -916,36 +851,82 @@ function Admin({ onLogout }: { onLogout: () => void }) {
     }
   }
 
-  async function savePrice(s: Service) {
-    const serviceId = s.id || (s as any)._id;
-    const name = prompt(`Service name`, s.name);
-    if (name === null) return;
-    const description = prompt(`Description`, s.description);
-    if (description === null) return;
-    const price = Number(prompt(`Price in rupees`, String(s.price)));
-    const durationMinutes = Number(prompt(`Duration in minutes`, String(s.durationMinutes)));
-    const category = prompt(`Category`, s.category) || s.category;
-    const displayOrder = Number(prompt(`Display order`, String(s.displayOrder || 0)));
-    const imageUrl = prompt(`Service image URL (optional)`, s.imageUrl || '') || '';
-    if (Number.isNaN(price) || Number.isNaN(durationMinutes)) return;
-    try {
-      await api(`/admin/services/${serviceId}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ name, description, price, durationMinutes, category, displayOrder, imageUrl })
-      });
-      load();
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  }
+  const openAddService = () => {
+    setServiceModal({
+      isOpen: true,
+      isEdit: false,
+      name: '',
+      description: '',
+      price: '',
+      durationMinutes: 30,
+      category: 'HAIR'
+    });
+  };
 
-  const tabs: { id: string; icon: React.ReactNode; label: string }[] = [
-    { id: 'overview', icon: <LayoutDashboard size={18} />, label: 'Overview' },
-    { id: 'bookings', icon: <CalendarCheck size={18} />, label: 'Bookings' },
-    { id: 'services', icon: <Scissors size={18} />, label: 'Services & pricing' },
-    { id: 'announcements', icon: <Bell size={18} />, label: 'Announcements' },
-    { id: 'gallery', icon: <ImageIcon size={18} />, label: 'Gallery manager' },
-    { id: 'settings', icon: <SettingsIcon size={18} />, label: 'Salon settings' }
+  const openEditService = (s: Service) => {
+    setServiceModal({
+      isOpen: true,
+      isEdit: true,
+      serviceId: s.id || (s as any)._id,
+      name: s.name,
+      description: s.description || '',
+      price: s.price,
+      durationMinutes: s.durationMinutes,
+      category: s.category || 'HAIR'
+    });
+  };
+
+  const handleSaveService = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const priceNum = Number(serviceModal.price);
+    const durNum = Number(serviceModal.durationMinutes);
+    if (isNaN(priceNum) || priceNum < 0) {
+      alert('Please enter a valid price in rupees.');
+      return;
+    }
+    if (isNaN(durNum) || durNum < 5) {
+      alert('Please enter a valid duration (minimum 5 minutes).');
+      return;
+    }
+
+    try {
+      if (serviceModal.isEdit && serviceModal.serviceId) {
+        await api(`/admin/services/${serviceModal.serviceId}`, {
+          method: 'PATCH',
+          body: JSON.stringify({
+            name: serviceModal.name,
+            description: serviceModal.description,
+            price: priceNum,
+            durationMinutes: durNum,
+            category: serviceModal.category
+          })
+        });
+      } else {
+        await api('/admin/services', {
+          method: 'POST',
+          body: JSON.stringify({
+            name: serviceModal.name,
+            description: serviceModal.description,
+            price: priceNum,
+            durationMinutes: durNum,
+            category: serviceModal.category
+          })
+        });
+      }
+      setServiceModal(prev => ({ ...prev, isOpen: false }));
+      load();
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
+
+  const tabs: { id: string; icon: string; label: string }[] = [
+    { id: 'overview', icon: 'bi bi-speedometer2', label: 'Overview' },
+    { id: 'bookings', icon: 'bi bi-calendar-check', label: 'Bookings' },
+    { id: 'services', icon: 'bi bi-scissors', label: 'Services & pricing' },
+    { id: 'announcements', icon: 'bi bi-megaphone', label: 'Announcements' },
+    { id: 'gallery', icon: 'bi bi-images', label: 'Gallery manager' },
+    { id: 'settings', icon: 'bi bi-gear', label: 'Salon settings' }
   ];
 
   return (
@@ -960,7 +941,7 @@ function Admin({ onLogout }: { onLogout: () => void }) {
             aria-label="Toggle admin navigation"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
           >
-            {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+            <i className={`bi ${mobileMenuOpen ? 'bi-x-lg' : 'bi-list'}`} style={{ fontSize: 20 }}></i>
           </button>
         </div>
       </div>
@@ -977,7 +958,7 @@ function Admin({ onLogout }: { onLogout: () => void }) {
         <div className="admin-side-header">
           <Brand />
           <button className="icon-button admin-side-close" onClick={() => setMobileMenuOpen(false)} aria-label="Close menu">
-            <X size={18} />
+            <i className="bi bi-x-lg"></i>
           </button>
         </div>
         <span className="admin-label">WORKSPACE</span>
@@ -991,7 +972,7 @@ function Admin({ onLogout }: { onLogout: () => void }) {
                 setMobileMenuOpen(false);
               }}
             >
-              <span className="admin-nav-icon">{t.icon}</span>
+              <span className="admin-nav-icon"><i className={t.icon}></i></span>
               <span className="admin-nav-text">{t.label}</span>
             </button>
           ))}
@@ -1004,7 +985,7 @@ function Admin({ onLogout }: { onLogout: () => void }) {
               onLogout();
             }}
           >
-            <LogOut size={16} />
+            <i className="bi bi-box-arrow-right"></i>
             <span>Sign out</span>
           </button>
           <Link className="back-site" to="/">← Customer website</Link>
@@ -1029,7 +1010,7 @@ function Admin({ onLogout }: { onLogout: () => void }) {
             onClick={handleRefresh}
             disabled={refreshing}
           >
-            Refresh <RotateCw size={15} className={`refresh-icon ${refreshing ? 'spin-anim' : ''}`} />
+            Refresh <i className={`bi bi-arrow-clockwise refresh-icon ${refreshing ? 'spin-anim' : ''}`}></i>
           </button>
         </header>
 
@@ -1075,30 +1056,8 @@ function Admin({ onLogout }: { onLogout: () => void }) {
           <div className="admin-panel">
             <div className="panel-heading">
               <h2>Service catalogue</h2>
-              <button
-                className="button primary"
-                onClick={async () => {
-                  const name = prompt('Service name');
-                  if (name) {
-                    try {
-                      await api('/admin/services', {
-                        method: 'POST',
-                        body: JSON.stringify({
-                          name,
-                          description: '',
-                          price: Number(prompt('Price in rupees', '0')),
-                          durationMinutes: Number(prompt('Duration in minutes', '30')),
-                          category: 'HAIR'
-                        })
-                      });
-                      load();
-                    } catch (e) {
-                      setError((e as Error).message);
-                    }
-                  }
-                }}
-              >
-                Add service
+              <button className="button primary" onClick={openAddService}>
+                <i className="bi bi-plus-lg"></i> Add service
               </button>
             </div>
             <div className="admin-services-list">
@@ -1112,7 +1071,9 @@ function Admin({ onLogout }: { onLogout: () => void }) {
                     </div>
                     <b>{money(s.price)}</b>
                     <div className="admin-row-actions">
-                      <button onClick={() => savePrice(s)}>Edit</button>
+                      <button onClick={() => openEditService(s)}>
+                        <i className="bi bi-pencil-square"></i> Edit
+                      </button>
                       <button
                         onClick={async () => {
                           try {
@@ -1140,6 +1101,95 @@ function Admin({ onLogout }: { onLogout: () => void }) {
         {tab === 'gallery' && <GalleryAdmin onError={setError} />}
         {tab === 'settings' && <SettingsAdmin onError={setError} />}
       </main>
+
+      {/* Edit / Add Service Modal */}
+      {serviceModal.isOpen && (
+        <div className="modal-backdrop">
+          <div className="admin-service-modal">
+            <div className="modal-header">
+              <h3>{serviceModal.isEdit ? 'Edit Service & Price' : 'Add New Service'}</h3>
+              <button
+                type="button"
+                className="modal-close"
+                onClick={() => setServiceModal(prev => ({ ...prev, isOpen: false }))}
+                aria-label="Close"
+              >
+                <i className="bi bi-x-lg"></i>
+              </button>
+            </div>
+            <form onSubmit={handleSaveService}>
+              <label>
+                Service Name
+                <input
+                  required
+                  value={serviceModal.name}
+                  onChange={e => setServiceModal({ ...serviceModal, name: e.target.value })}
+                  placeholder="e.g. Haircut & Styling"
+                />
+              </label>
+              <div className="form-row-2">
+                <label>
+                  Price (₹)
+                  <input
+                    type="number"
+                    required
+                    min="0"
+                    value={serviceModal.price}
+                    onChange={e => setServiceModal({ ...serviceModal, price: e.target.value })}
+                    placeholder="e.g. 399"
+                  />
+                </label>
+                <label>
+                  Duration (Minutes)
+                  <input
+                    type="number"
+                    required
+                    min="5"
+                    step="5"
+                    value={serviceModal.durationMinutes}
+                    onChange={e => setServiceModal({ ...serviceModal, durationMinutes: e.target.value })}
+                    placeholder="e.g. 45"
+                  />
+                </label>
+              </div>
+              <label>
+                Category
+                <select
+                  value={serviceModal.category}
+                  onChange={e => setServiceModal({ ...serviceModal, category: e.target.value })}
+                >
+                  <option value="HAIR">Hair</option>
+                  <option value="BEARD">Beard</option>
+                  <option value="SKINCARE">Skincare</option>
+                  <option value="COLOR">Color</option>
+                  <option value="COMBO">Combo</option>
+                </select>
+              </label>
+              <label>
+                Description (Optional)
+                <textarea
+                  value={serviceModal.description}
+                  onChange={e => setServiceModal({ ...serviceModal, description: e.target.value })}
+                  placeholder="Short details about this service..."
+                  rows={2}
+                />
+              </label>
+              <div className="modal-actions">
+                <button
+                  type="button"
+                  className="button outline"
+                  onClick={() => setServiceModal(prev => ({ ...prev, isOpen: false }))}
+                >
+                  Cancel
+                </button>
+                <button type="submit" className="button primary">
+                  {serviceModal.isEdit ? 'Save Changes' : 'Add Service'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -1161,7 +1211,6 @@ function AdminBookings({ bookings, onUpdate }: { bookings: Booking[]; onUpdate: 
                 <th>Date &amp; time</th>
                 <th>Total</th>
                 <th>Status</th>
-                <th>Update</th>
               </tr>
             </thead>
             <tbody>
@@ -1179,11 +1228,15 @@ function AdminBookings({ bookings, onUpdate }: { bookings: Booking[]; onUpdate: 
                       {b.customTimeRequest && <small className="tag-pill">Custom request</small>}
                     </td>
                     <td>{money(b.totalPrice)}</td>
-                    <td><span className={`status ${b.status.toLowerCase()}`}>{b.status}</span></td>
                     <td>
-                      <select aria-label={`Update ${b.customerName} booking`} value={b.status} onChange={e => onUpdate(bookingId, e.target.value)}>
+                      <select
+                        className={`status-select status-${b.status.toLowerCase()}`}
+                        aria-label={`Update ${b.customerName} booking status`}
+                        value={b.status}
+                        onChange={e => onUpdate(bookingId, e.target.value)}
+                      >
                         {['PENDING', 'CONFIRMED', 'CANCELLED', 'COMPLETED', 'NO_SHOW'].map(s => (
-                          <option key={s}>{s}</option>
+                          <option key={s} value={s}>{s}</option>
                         ))}
                       </select>
                     </td>
