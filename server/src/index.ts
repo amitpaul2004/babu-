@@ -502,7 +502,10 @@ app.post('/api/admin/gallery', protect, upload.single('image'), asyncRoute(async
     form.append('api_key', process.env.CLOUDINARY_API_KEY!);
     form.append('signature', signature);
     const response = await fetch(`https://api.cloudinary.com/v1_1/${process.env.CLOUDINARY_CLOUD_NAME}/image/upload`, { method: 'POST', body: form });
-    if (!response.ok) throw new Error('Image storage upload failed. Check Cloudinary configuration.');
+    if (!response.ok) {
+      const errData = await response.json().catch(() => ({})) as any;
+      throw new Error(`Cloudinary upload failed: ${errData?.error?.message || response.statusText}`);
+    }
     const result = await response.json() as { secure_url: string; public_id: string };
     imageUrl = result.secure_url;
     storageId = result.public_id;
