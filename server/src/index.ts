@@ -332,16 +332,31 @@ app.get('/api/admin/bookings', protect, asyncRoute(async (req, res) => {
   const status = String(req.query.status || '');
   const date = String(req.query.date || '');
   const page = Math.max(1, Number(req.query.page) || 1);
+  const includeAll = req.query.includeAll === 'true';
+
+  const oneMonthAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+
   const where: Record<string, unknown> = {
+    ...(includeAll ? {} : { removedFromList: { $ne: true }, startAt: { $gte: oneMonthAgo } }),
     ...(status ? { status: status as BookingStatus } : {}),
     ...(date ? { startAt: { $gte: localDate(date), $lt: new Date(new Date(date).getTime() + 86400000) } } : {}),
     ...(q ? { $or: [{ customerName: { $regex: q, $options: 'i' } }, { customerPhone: { $regex: q } }] } : {})
   };
   const [items, total] = await Promise.all([
-    Booking.find(where).sort({ startAt: -1 }).skip((page - 1) * 30).limit(30).lean(),
+    Booking.find(where).sort({ startAt: -1 }).skip((page - 1) * 50).limit(50).lean(),
     Booking.countDocuments(where)
   ]);
   res.json({ items: toClientList(items), total, page });
+}));
+
+app.get('/api/admin/bookings/export', protect, asyncRoute(async (_req, res) => {
+  const items = await Booking.find().sort({ startAt: -1 }).lean();
+  res.json({ items: toClientList(items) });
+}));
+
+app.delete('/api/admin/bookings/:id', protect, asyncRoute(async (req, res) => {
+  await Booking.findByIdAndUpdate(String(req.params.id), { $set: { removedFromList: true } });
+  res.json({ ok: true });
 }));
 
 app.patch('/api/admin/bookings/:id', protect, asyncRoute(async (req, res) => {

@@ -92,6 +92,7 @@ const bookingSchema = new Schema(
     status: { type: String, enum: BookingStatusValues, default: 'CONFIRMED' },
     customTimeRequest: { type: Boolean, default: false },
     requestedTime: { type: String, default: null },
+    removedFromList: { type: Boolean, default: false },
     adminNotes: { type: String, default: '' },
     services: [bookingServiceSchema],
     history: [bookingStatusHistorySchema],
