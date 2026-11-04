@@ -26,6 +26,7 @@ type Booking = {
   totalDuration: number;
   status: string;
   customTimeRequest: boolean;
+  removedFromList?: boolean;
   services: { serviceNameSnapshot: string; priceSnapshot: number; durationSnapshot?: number }[];
 };
 
@@ -707,11 +708,6 @@ function Booking() {
       {done && (
         <div className="modal-backdrop">
           <div className="confirm-modal">
-            {/* Special printout card: only this appears when printing */}
-            <div className="print-only-card">
-              <h1>“You drop in, sit, you are in the chair.”</h1>
-            </div>
-
             <button className="modal-close" onClick={() => setDone(null)} aria-label="Close"><X /></button>
             <div className="confirm-icon"><Check /></div>
             <Eyebrow>{done.status === 'PENDING' ? 'Request received' : 'Your appointment is set'}</Eyebrow>
@@ -732,6 +728,11 @@ function Booking() {
             </div>
             <button className="button primary full" onClick={() => window.print()}>Print / save confirmation</button>
             <p className="screenshot-tip">Keep this reference handy for future updates.</p>
+
+            <div className="print-slip-footer">
+              <strong>Fredo All of The — Men’s Salon &amp; Grooming</strong>
+              <p>“You drop in, sit, you are in the chair.”</p>
+            </div>
           </div>
         </div>
       )}
@@ -792,6 +793,11 @@ function Admin({ onLogout }: { onLogout: () => void }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
+  // Export Data state
+  const [exportModalOpen, setExportModalOpen] = useState(false);
+  const [exportBookings, setExportBookings] = useState<Booking[]>([]);
+  const [exportLoading, setExportLoading] = useState(false);
+
   // Service modal state for adding and editing prices & services
   const [serviceModal, setServiceModal] = useState<{
     isOpen: boolean;
@@ -841,15 +847,59 @@ function Admin({ onLogout }: { onLogout: () => void }) {
     }
   };
 
-  async function updateBooking(id: string, status: string) {
-    if (!confirm(`Change booking status to ${status.toLowerCase()}?`)) return;
+  const deleteBooking = async (id: string) => {
+    if (!confirm('Remove this appointment from the active appointment list?\n\n(All booking confirmation records remain permanently preserved in the Export Data sheet).')) return;
     try {
-      await api(`/admin/bookings/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) });
+      await api(`/admin/bookings/${id}`, { method: 'DELETE' });
       load();
     } catch (e) {
       setError((e as Error).message);
     }
-  }
+  };
+
+  const openExportModal = async () => {
+    setExportModalOpen(true);
+    setExportLoading(true);
+    try {
+      const data = await api<{ items: Booking[] }>('/admin/bookings/export');
+      setExportBookings(data.items);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setExportLoading(false);
+    }
+  };
+
+  const downloadCSV = () => {
+    if (!exportBookings.length) return;
+    const headers = ['Reference', 'Date', 'Time', 'Customer Name', 'Customer Phone', 'Services', 'Total Amount (INR)', 'Status'];
+    const rows = exportBookings.map(b => {
+      const d = new Date(b.startAt);
+      const dateStr = d.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' });
+      const timeStr = d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' });
+      const servicesStr = b.services.map(s => s.serviceNameSnapshot).join(' + ');
+      return [
+        b.reference,
+        dateStr,
+        timeStr,
+        `"${b.customerName.replace(/"/g, '""')}"`,
+        `"${b.customerPhone}"`,
+        `"${servicesStr.replace(/"/g, '""')}"`,
+        b.totalPrice,
+        b.status
+      ];
+    });
+
+    const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', `Fredo_Salon_Bookings_Archive_${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
 
   const openAddService = () => {
     setServiceModal({
@@ -1033,7 +1083,11 @@ function Admin({ onLogout }: { onLogout: () => void }) {
                 </div>
               ))}
             </div>
-            <AdminBookings bookings={bookings} onUpdate={updateBooking} />
+            <AdminBookings
+              bookings={bookings}
+              onDelete={deleteBooking}
+              onOpenExport={openExportModal}
+            />
           </>
         )}
 
@@ -1047,7 +1101,8 @@ function Admin({ onLogout }: { onLogout: () => void }) {
               bookings={bookings.filter(b =>
                 b.customerName.toLowerCase().includes(q.toLowerCase()) || b.customerPhone.includes(q)
               )}
-              onUpdate={updateBooking}
+              onDelete={deleteBooking}
+              onOpenExport={openExportModal}
             />
           </>
         )}
@@ -1190,16 +1245,98 @@ function Admin({ onLogout }: { onLogout: () => void }) {
           </div>
         </div>
       )}
+
+      {/* Export Data Modal */}
+      {exportModalOpen && (
+        <div className="modal-backdrop">
+          <div className="admin-export-modal">
+            <div className="modal-header">
+              <div>
+                <h3>Permanent Booking Archive</h3>
+                <p className="modal-subtext">
+                  All confirmation records are saved permanently date-wise ({exportBookings.length} total records).
+                </p>
+              </div>
+              <button
+                type="button"
+                className="modal-close"
+                onClick={() => setExportModalOpen(false)}
+                aria-label="Close"
+              >
+                <i className="bi bi-x-lg"></i>
+              </button>
+            </div>
+            <div className="export-actions-bar">
+              <button className="button primary" onClick={downloadCSV} disabled={!exportBookings.length}>
+                <i className="bi bi-file-earmark-arrow-down"></i> Download CSV / Excel Sheet
+              </button>
+              <button className="button outline" onClick={openExportModal}>
+                <i className="bi bi-arrow-clockwise"></i> Refresh Records
+              </button>
+            </div>
+            {exportLoading ? (
+              <div className="export-loading">Loading all historical booking records…</div>
+            ) : exportBookings.length ? (
+              <div className="export-table-wrap">
+                <table className="export-table">
+                  <thead>
+                    <tr>
+                      <th>Date &amp; Time</th>
+                      <th>Reference</th>
+                      <th>Customer</th>
+                      <th>Phone</th>
+                      <th>Services</th>
+                      <th>Total</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {exportBookings.map(b => (
+                      <tr key={b.id || (b as any)._id}>
+                        <td>
+                          <strong>{new Date(b.startAt).toLocaleDateString('en-IN', { dateStyle: 'medium', timeZone: 'Asia/Kolkata' })}</strong>
+                          <small>{new Date(b.startAt).toLocaleTimeString('en-IN', { timeStyle: 'short', timeZone: 'Asia/Kolkata' })}</small>
+                        </td>
+                        <td><code>{b.reference}</code></td>
+                        <td>{b.customerName}</td>
+                        <td>{b.customerPhone}</td>
+                        <td>{b.services.map(s => s.serviceNameSnapshot).join(', ')}</td>
+                        <td>{money(b.totalPrice)}</td>
+                        <td><span className="status confirmed">{b.status}</span></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="empty-inline">No booking records found in archive.</div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
-function AdminBookings({ bookings, onUpdate }: { bookings: Booking[]; onUpdate: (id: string, s: string) => void }) {
+function AdminBookings({
+  bookings,
+  onDelete,
+  onOpenExport
+}: {
+  bookings: Booking[];
+  onDelete: (id: string) => void;
+  onOpenExport: () => void;
+}) {
   return (
     <div className="admin-panel">
-      <div className="panel-heading">
-        <h2>Appointments</h2>
-        <span>{bookings.length} total</span>
+      <div className="panel-heading appointments-heading">
+        <div>
+          <h2>Appointments</h2>
+          <span className="appointments-sub">{bookings.length} active (auto-resets monthly)</span>
+        </div>
+        <button className="button outline export-data-btn" onClick={onOpenExport}>
+          <i className="bi bi-file-earmark-spreadsheet"></i> Export Data
+        </button>
       </div>
       {bookings.length ? (
         <div className="booking-table-wrap">
@@ -1211,6 +1348,7 @@ function AdminBookings({ bookings, onUpdate }: { bookings: Booking[]; onUpdate: 
                 <th>Date &amp; time</th>
                 <th>Total</th>
                 <th>Status</th>
+                <th>Action</th>
               </tr>
             </thead>
             <tbody>
@@ -1229,16 +1367,17 @@ function AdminBookings({ bookings, onUpdate }: { bookings: Booking[]; onUpdate: 
                     </td>
                     <td>{money(b.totalPrice)}</td>
                     <td>
-                      <select
-                        className={`status-select status-${b.status.toLowerCase()}`}
-                        aria-label={`Update ${b.customerName} booking status`}
-                        value={b.status}
-                        onChange={e => onUpdate(bookingId, e.target.value)}
+                      {/* Only single status CONFIRMED displayed */}
+                      <span className="status confirmed">CONFIRMED</span>
+                    </td>
+                    <td>
+                      <button
+                        className="delete-row-btn"
+                        onClick={() => onDelete(bookingId)}
+                        title="Remove this appointment from list"
                       >
-                        {['PENDING', 'CONFIRMED', 'CANCELLED', 'COMPLETED', 'NO_SHOW'].map(s => (
-                          <option key={s} value={s}>{s}</option>
-                        ))}
-                      </select>
+                        <i className="bi bi-trash3"></i> Delete
+                      </button>
                     </td>
                   </tr>
                 );
@@ -1247,7 +1386,7 @@ function AdminBookings({ bookings, onUpdate }: { bookings: Booking[]; onUpdate: 
           </table>
         </div>
       ) : (
-        <div className="empty-inline">No bookings have been made yet.</div>
+        <div className="empty-inline">No active bookings in the current month.</div>
       )}
     </div>
   );
