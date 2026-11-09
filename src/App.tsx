@@ -34,10 +34,16 @@ const fallbackImages = [
   'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=1000&q=85',
   'https://images.unsplash.com/photo-1621605815971-fbc98d665033?auto=format&fit=crop&w=1000&q=85',
   'https://images.unsplash.com/photo-1622286342621-4bd786c2447c?auto=format&fit=crop&w=1000&q=85',
-  'https://images.unsplash.com/photo-1599351431202-1e0f0137899a?auto=format&fit=crop&w=1000&q=85',
-  'https://images.unsplash.com/photo-1593702295094-aea8c7a9f2d9?auto=format&fit=crop&w=1000&q=85',
+  '/photo-grooming-4.jpg',
+  '/photo-hair-color.jpg',
   'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=1000&q=85'
 ];
+
+function getServiceFallback(name: string, index: number) {
+  if (/color/i.test(name)) return '/photo-hair-color.jpg';
+  if (/grooming|combo/i.test(name)) return '/photo-grooming-4.jpg';
+  return fallbackImages[index % fallbackImages.length];
+}
 
 const money = (n: number) => `₹${n.toLocaleString('en-IN')}`;
 
@@ -205,7 +211,7 @@ function useServices() {
           x.map((s, i) => ({
             ...s,
             id: s.id || (s as any)._id,
-            imageUrl: s.imageUrl || fallbackImages[i % 6]
+            imageUrl: s.imageUrl || getServiceFallback(s.name, i)
           }))
         )
       )
@@ -219,7 +225,14 @@ function ServiceCard({ service, compact = false }: { service: Service; compact?:
   return (
     <article className={`service-card ${compact ? 'compact' : ''}`}>
       <div className="service-photo">
-        <img loading="lazy" src={service.imageUrl || fallbackImages[0]} alt={`${service.name} at Fredo salon`} />
+        <img
+          loading="lazy"
+          src={service.imageUrl || getServiceFallback(service.name, 0)}
+          alt={`${service.name} at Fredo salon`}
+          onError={e => {
+            (e.target as HTMLImageElement).src = getServiceFallback(service.name, 0);
+          }}
+        />
         <span className="photo-number">01</span>
       </div>
       <div className="service-info">
@@ -290,7 +303,15 @@ function Home() {
         </div>
         <div className="preview-grid">
           {fallbackImages.slice(1, 5).map((src, i) => (
-            <img key={src} src={src} alt={`Salon grooming work ${i + 1}`} loading="lazy" />
+            <img
+              key={src + i}
+              src={src}
+              alt={`Salon grooming work ${i + 1}`}
+              loading="lazy"
+              onError={e => {
+                (e.target as HTMLImageElement).src = i === 2 ? '/photo-grooming-4.jpg' : '/photo-hair-color.jpg';
+              }}
+            />
           ))}
         </div>
       </section>
@@ -387,9 +408,15 @@ function Gallery() {
 
 function Profile() {
   const [s, setS] = useState<any>({});
+  const [showMapModal, setShowMapModal] = useState(false);
   useEffect(() => {
     api<any>('/settings').then(setS).catch(() => {});
   }, []);
+
+  const locationQuery = encodeURIComponent(s.address && s.address !== 'Address to be added' ? s.address : 'Fredo Salon');
+  const embedMapUrl = `https://maps.google.com/maps?q=${locationQuery}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
+  const directionsMapUrl = s.mapUrl || `https://www.google.com/maps/dir/?api=1&destination=${locationQuery}`;
+
   return (
     <Layout>
       <div className="inner-page">
@@ -423,14 +450,36 @@ function Profile() {
               ))}
             </div>
           </div>
-          <div className="map-card">
-            <MapPin size={30} />
-            <p>Find us in person</p>
-            {s.mapUrl ? (
-              <a className="text-link" href={s.mapUrl} target="_blank" rel="noreferrer">Get directions <ArrowRight size={15} /></a>
-            ) : (
-              <span className="muted">Map location coming soon</span>
-            )}
+          <div className="map-card interactive-map-preview">
+            <div className="map-embed-container">
+              <iframe
+                title="Google Maps Location"
+                src={embedMapUrl}
+                width="100%"
+                height="100%"
+                style={{ border: 0, filter: 'contrast(1.05) saturate(1.1)' }}
+                allowFullScreen={true}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+              />
+              <div className="map-overlay-bar">
+                <button
+                  type="button"
+                  className="interactive-directions-btn"
+                  onClick={() => setShowMapModal(true)}
+                >
+                  <MapPin size={15} /> Open Interactive Map &amp; Route
+                </button>
+                <a
+                  className="interactive-directions-link"
+                  href={directionsMapUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Directions in App <ArrowRight size={13} />
+                </a>
+              </div>
+            </div>
           </div>
         </section>
         <section className="philosophy">
@@ -439,6 +488,44 @@ function Profile() {
           <p>Fredo All of The is a modern men’s salon focused on style, grooming and self-care. Clean cuts, precise work and a comfortable experience — with every visit.</p>
         </section>
       </div>
+
+      {showMapModal && (
+        <div className="modal-backdrop" onClick={() => setShowMapModal(false)}>
+          <div className="confirm-modal interactive-map-modal" onClick={e => e.stopPropagation()}>
+            <button className="modal-close" onClick={() => setShowMapModal(false)} aria-label="Close modal">
+              <X />
+            </button>
+            <div className="map-modal-header">
+              <div>
+                <Eyebrow>Navigation &amp; Directions</Eyebrow>
+                <h2>Fredo Salon Location</h2>
+                <p>{s.address || 'Interactive salon directions map'}</p>
+              </div>
+              <a
+                href={directionsMapUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="button primary"
+                style={{ minHeight: '38px', padding: '0 16px', fontSize: '11px' }}
+              >
+                Open in Google Maps App <ArrowRight size={14} />
+              </a>
+            </div>
+            <div className="map-modal-iframe-wrap">
+              <iframe
+                title="Full Google Maps View"
+                src={embedMapUrl}
+                width="100%"
+                height="100%"
+                style={{ border: 0 }}
+                allowFullScreen={true}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </Layout>
   );
 }
@@ -572,7 +659,13 @@ function Booking() {
                     key={sid || i}
                   >
                     <span className="select-check">{isChosen && <Check size={13} />}</span>
-                    <img src={s.imageUrl || fallbackImages[i % 6]} alt="" />
+                    <img
+                      src={s.imageUrl || getServiceFallback(s.name, i)}
+                      alt={s.name}
+                      onError={e => {
+                        (e.target as HTMLImageElement).src = getServiceFallback(s.name, i);
+                      }}
+                    />
                     <span className="booking-service-text">
                       <strong>{s.name}</strong>
                       <small>{s.durationMinutes} min</small>
