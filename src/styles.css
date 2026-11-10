@@ -869,10 +869,10 @@ main {
       linear-gradient(90deg, rgba(9, 9, 9, 0.55) 0%, transparent 75%) !important;
   }
 
-  /* Content: shifted slightly down with tight, harmonious gaps */
+  /* Content: shifted slightly down with clean, harmonious spacing */
   .hero-content {
     max-width: 100% !important;
-    margin-top: 8px !important;
+    margin-top: 44px !important;
     position: relative !important;
     z-index: 2 !important;
   }
@@ -897,7 +897,7 @@ main {
   }
 
   .button-row {
-    margin-top: 86px !important;
+    margin-top: 66px !important;
     gap: 10px !important;
     flex-direction: column !important;
     align-items: flex-start !important;
