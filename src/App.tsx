@@ -33,10 +33,10 @@ type Booking = {
 const SERVICE_COVER_PHOTOS: Record<string, string> = {
   haircut: 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=800&q=80',
   beard: 'https://images.unsplash.com/photo-1621605815971-fbc98d665033?auto=format&fit=crop&w=800&q=80',
-  facial: 'https://images.unsplash.com/photo-1512290900672-1f02e646279f?auto=format&fit=crop&w=800&q=80',
-  skincare: 'https://images.unsplash.com/photo-1512290900672-1f02e646279f?auto=format&fit=crop&w=800&q=80',
+  facial: 'https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?auto=format&fit=crop&w=800&q=80',
+  skincare: 'https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?auto=format&fit=crop&w=800&q=80',
   spa: 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=800&q=80',
-  color: 'https://images.unsplash.com/photo-1562322140-8baeececf3df?auto=format&fit=crop&w=800&q=80',
+  color: 'https://images.unsplash.com/photo-1599351431202-1e0f0137899a?auto=format&fit=crop&w=800&q=80',
   combo: 'https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=800&q=80',
   grooming: 'https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=800&q=80'
 };
@@ -44,9 +44,16 @@ const SERVICE_COVER_PHOTOS: Record<string, string> = {
 const fallbackImages = [
   'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=800&q=80',
   'https://images.unsplash.com/photo-1621605815971-fbc98d665033?auto=format&fit=crop&w=800&q=80',
-  'https://images.unsplash.com/photo-1512290900672-1f02e646279f?auto=format&fit=crop&w=800&q=80',
+  'https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?auto=format&fit=crop&w=800&q=80',
   'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=800&q=80',
-  'https://images.unsplash.com/photo-1562322140-8baeececf3df?auto=format&fit=crop&w=800&q=80',
+  'https://images.unsplash.com/photo-1599351431202-1e0f0137899a?auto=format&fit=crop&w=800&q=80',
+  'https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=800&q=80'
+];
+
+const previewPhotos = [
+  'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=800&q=80',
+  'https://images.unsplash.com/photo-1621605815971-fbc98d665033?auto=format&fit=crop&w=800&q=80',
+  'https://images.unsplash.com/photo-1599351431202-1e0f0137899a?auto=format&fit=crop&w=800&q=80',
   'https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=800&q=80'
 ];
 
@@ -330,14 +337,14 @@ function Home() {
           <Link className="text-link" to="/gallery">Explore gallery <ArrowRight size={16} /></Link>
         </div>
         <div className="preview-grid">
-          {fallbackImages.slice(1, 5).map((src, i) => (
+          {previewPhotos.map((src, i) => (
             <img
               key={src + i}
               src={src}
               alt={`Salon grooming work ${i + 1}`}
               loading="lazy"
               onError={e => {
-                (e.target as HTMLImageElement).src = i === 2 ? '/photo-grooming-4.jpg' : '/photo-hair-color.jpg';
+                (e.target as HTMLImageElement).src = fallbackImages[i % fallbackImages.length];
               }}
             />
           ))}
