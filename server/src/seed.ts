@@ -9,20 +9,20 @@ async function main() {
   await mongoose.connect(uri);
   console.log('Connected to MongoDB');
 
-  const services: [string, string, number, number, string][] = [
-    ['Haircut', 'Classic to contemporary styles, crafted for you.', 399, 45, 'HAIR'],
-    ['Beard Styling', 'Shape, trim and style your beard with precision.', 299, 30, 'BEARD'],
-    ['Facial', 'Deep cleansing and skin rejuvenation for a fresh look.', 699, 60, 'SKINCARE'],
-    ['Hair Spa', 'Nourish, repair and bring life back to your hair.', 899, 60, 'HAIR'],
-    ['Hair Color', 'Premium hair color using salon grade products.', 1499, 90, 'COLOR'],
-    ['Grooming Combo', 'A considered combination for a complete refresh.', 999, 90, 'COMBO'],
+  const services: [string, string, number, number, string, string][] = [
+    ['Haircut', 'Classic to contemporary styles, crafted for you.', 399, 45, 'HAIR', 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=800&q=80'],
+    ['Beard Styling', 'Shape, trim and style your beard with precision.', 299, 30, 'BEARD', 'https://images.unsplash.com/photo-1621605815971-fbc98d665033?auto=format&fit=crop&w=800&q=80'],
+    ['Facial', 'Deep cleansing and skin rejuvenation for a fresh look.', 699, 60, 'SKINCARE', 'https://images.unsplash.com/photo-1512290900672-1f02e646279f?auto=format&fit=crop&w=800&q=80'],
+    ['Hair Spa', 'Nourish, repair and bring life back to your hair.', 899, 60, 'HAIR', 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=800&q=80'],
+    ['Hair Color', 'Premium hair color using salon grade products.', 1499, 90, 'COLOR', 'https://images.unsplash.com/photo-1562322140-8baeececf3df?auto=format&fit=crop&w=800&q=80'],
+    ['Grooming Combo', 'A considered combination for a complete refresh.', 999, 90, 'COMBO', 'https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=800&q=80'],
   ];
 
   for (let i = 0; i < services.length; i++) {
-    const [name, description, price, durationMinutes, category] = services[i];
+    const [name, description, price, durationMinutes, category, imageUrl] = services[i];
     await Service.findOneAndUpdate(
       { name },
-      { $setOnInsert: { name, description, price, durationMinutes, category, displayOrder: i } },
+      { $setOnInsert: { name, description, price, durationMinutes, category, imageUrl, displayOrder: i } },
       { upsert: true },
     );
     console.log(`  Service: ${name}`);

@@ -30,19 +30,46 @@ type Booking = {
   services: { serviceNameSnapshot: string; priceSnapshot: number; durationSnapshot?: number }[];
 };
 
+const SERVICE_COVER_PHOTOS: Record<string, string> = {
+  haircut: 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=800&q=80',
+  beard: 'https://images.unsplash.com/photo-1621605815971-fbc98d665033?auto=format&fit=crop&w=800&q=80',
+  facial: 'https://images.unsplash.com/photo-1512290900672-1f02e646279f?auto=format&fit=crop&w=800&q=80',
+  skincare: 'https://images.unsplash.com/photo-1512290900672-1f02e646279f?auto=format&fit=crop&w=800&q=80',
+  spa: 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=800&q=80',
+  color: 'https://images.unsplash.com/photo-1562322140-8baeececf3df?auto=format&fit=crop&w=800&q=80',
+  combo: 'https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=800&q=80',
+  grooming: 'https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=800&q=80'
+};
+
 const fallbackImages = [
-  'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=1000&q=85',
-  'https://images.unsplash.com/photo-1621605815971-fbc98d665033?auto=format&fit=crop&w=1000&q=85',
-  'https://images.unsplash.com/photo-1622286342621-4bd786c2447c?auto=format&fit=crop&w=1000&q=85',
-  '/photo-grooming-4.jpg',
-  '/photo-hair-color.jpg',
-  'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=1000&q=85'
+  'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=800&q=80',
+  'https://images.unsplash.com/photo-1621605815971-fbc98d665033?auto=format&fit=crop&w=800&q=80',
+  'https://images.unsplash.com/photo-1512290900672-1f02e646279f?auto=format&fit=crop&w=800&q=80',
+  'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=800&q=80',
+  'https://images.unsplash.com/photo-1562322140-8baeececf3df?auto=format&fit=crop&w=800&q=80',
+  'https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=800&q=80'
 ];
 
-function getServiceFallback(name: string, index: number) {
-  if (/color/i.test(name)) return '/photo-hair-color.jpg';
-  if (/grooming|combo/i.test(name)) return '/photo-grooming-4.jpg';
+function getServiceFallback(name: string, index = 0) {
+  const n = (name || '').toLowerCase();
+  if (n.includes('spa')) return SERVICE_COVER_PHOTOS.spa;
+  if (n.includes('color') || n.includes('dye') || n.includes('highlight')) return SERVICE_COVER_PHOTOS.color;
+  if (n.includes('combo') || n.includes('grooming') || n.includes('package')) return SERVICE_COVER_PHOTOS.combo;
+  if (n.includes('beard') || n.includes('shave') || n.includes('mustache')) return SERVICE_COVER_PHOTOS.beard;
+  if (n.includes('facial') || n.includes('skin') || n.includes('cleanse')) return SERVICE_COVER_PHOTOS.facial;
+  if (n.includes('hair') || n.includes('cut') || n.includes('fade')) return SERVICE_COVER_PHOTOS.haircut;
   return fallbackImages[index % fallbackImages.length];
+}
+
+function resolveServiceImage(service: { name?: string; imageUrl?: string }, index = 0) {
+  const img = service.imageUrl;
+  if (img &&
+      !img.includes('photo-hair') &&
+      !img.includes('photo-grooming') &&
+      !img.includes('photo-4')) {
+    return img;
+  }
+  return getServiceFallback(service.name || '', index);
 }
 
 const money = (n: number) => `₹${n.toLocaleString('en-IN')}`;
@@ -211,7 +238,7 @@ function useServices() {
           x.map((s, i) => ({
             ...s,
             id: s.id || (s as any)._id,
-            imageUrl: s.imageUrl || getServiceFallback(s.name, i)
+            imageUrl: resolveServiceImage(s, i)
           }))
         )
       )
@@ -222,12 +249,13 @@ function useServices() {
 
 function ServiceCard({ service, compact = false }: { service: Service; compact?: boolean }) {
   const serviceId = service.id || (service as any)._id;
+  const imageSrc = resolveServiceImage(service, 0);
   return (
     <article className={`service-card ${compact ? 'compact' : ''}`}>
       <div className="service-photo">
         <img
           loading="lazy"
-          src={service.imageUrl || getServiceFallback(service.name, 0)}
+          src={imageSrc}
           alt={`${service.name} at Fredo salon`}
           onError={e => {
             (e.target as HTMLImageElement).src = getServiceFallback(service.name, 0);
@@ -660,7 +688,7 @@ function Booking() {
                   >
                     <span className="select-check">{isChosen && <Check size={13} />}</span>
                     <img
-                      src={s.imageUrl || getServiceFallback(s.name, i)}
+                      src={resolveServiceImage(s, i)}
                       alt={s.name}
                       onError={e => {
                         (e.target as HTMLImageElement).src = getServiceFallback(s.name, i);
@@ -901,6 +929,7 @@ function Admin({ onLogout }: { onLogout: () => void }) {
     price: number | string;
     durationMinutes: number | string;
     category: string;
+    imageUrl: string;
   }>({
     isOpen: false,
     isEdit: false,
@@ -908,7 +937,8 @@ function Admin({ onLogout }: { onLogout: () => void }) {
     description: '',
     price: '',
     durationMinutes: 30,
-    category: 'HAIR'
+    category: 'HAIR',
+    imageUrl: ''
   });
 
   const load = () =>
@@ -1002,7 +1032,8 @@ function Admin({ onLogout }: { onLogout: () => void }) {
       description: '',
       price: '',
       durationMinutes: 30,
-      category: 'HAIR'
+      category: 'HAIR',
+      imageUrl: ''
     });
   };
 
@@ -1015,7 +1046,8 @@ function Admin({ onLogout }: { onLogout: () => void }) {
       description: s.description || '',
       price: s.price,
       durationMinutes: s.durationMinutes,
-      category: s.category || 'HAIR'
+      category: s.category || 'HAIR',
+      imageUrl: s.imageUrl || ''
     });
   };
 
@@ -1033,27 +1065,23 @@ function Admin({ onLogout }: { onLogout: () => void }) {
     }
 
     try {
+      const payload = {
+        name: serviceModal.name,
+        description: serviceModal.description,
+        price: priceNum,
+        durationMinutes: durNum,
+        category: serviceModal.category,
+        imageUrl: serviceModal.imageUrl.trim()
+      };
       if (serviceModal.isEdit && serviceModal.serviceId) {
         await api(`/admin/services/${serviceModal.serviceId}`, {
           method: 'PATCH',
-          body: JSON.stringify({
-            name: serviceModal.name,
-            description: serviceModal.description,
-            price: priceNum,
-            durationMinutes: durNum,
-            category: serviceModal.category
-          })
+          body: JSON.stringify(payload)
         });
       } else {
         await api('/admin/services', {
           method: 'POST',
-          body: JSON.stringify({
-            name: serviceModal.name,
-            description: serviceModal.description,
-            price: priceNum,
-            durationMinutes: durNum,
-            category: serviceModal.category
-          })
+          body: JSON.stringify(payload)
         });
       }
       setServiceModal(prev => ({ ...prev, isOpen: false }));
@@ -1213,7 +1241,12 @@ function Admin({ onLogout }: { onLogout: () => void }) {
                 const serviceId = s.id || (s as any)._id;
                 return (
                   <div className="admin-service-row" key={serviceId}>
-                    <div>
+                    <img
+                      src={resolveServiceImage(s)}
+                      alt={s.name}
+                      style={{ width: 44, height: 44, borderRadius: 6, objectFit: 'cover', border: '1px solid #3c3427', flexShrink: 0 }}
+                    />
+                    <div style={{ flex: 1, minWidth: 0 }}>
                       <strong>{s.name}</strong>
                       <small>{s.durationMinutes} min · {s.active ? 'Active' : 'Hidden'} · {s.category}</small>
                     </div>
@@ -1320,6 +1353,14 @@ function Admin({ onLogout }: { onLogout: () => void }) {
                   onChange={e => setServiceModal({ ...serviceModal, description: e.target.value })}
                   placeholder="Short details about this service..."
                   rows={2}
+                />
+              </label>
+              <label>
+                Cover Photo URL (Optional)
+                <input
+                  value={serviceModal.imageUrl}
+                  onChange={e => setServiceModal({ ...serviceModal, imageUrl: e.target.value })}
+                  placeholder="https://... (or leave blank to use luxury salon photo)"
                 />
               </label>
               <div className="modal-actions">
