@@ -1723,47 +1723,77 @@ function OwnerPhotoCropper({ currentUrl, onSaved, onError }: { currentUrl: strin
   const [saving, setSaving] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const rawFile = useRef<File | null>(null);
-  const FRAME = 220;
+
+  // Exact profile section frame aspect: 260px width x 290px height
+  const FRAME_W = 260;
+  const FRAME_H = 290;
+  const PADDING = 7; // Inner padding matching .owner-image
+  const INNER_W = FRAME_W - PADDING * 2; // 246
+  const INNER_H = FRAME_H - PADDING * 2; // 276
 
   function pickFile(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0];
     if (!f) return;
     rawFile.current = f;
     const reader = new FileReader();
-    reader.onload = ev => { setSrc(ev.target?.result as string); setScale(1); setOffsetX(0); setOffsetY(0); };
+    reader.onload = ev => {
+      setSrc(ev.target?.result as string);
+      setScale(1);
+      setOffsetX(0);
+      setOffsetY(0);
+    };
     reader.readAsDataURL(f);
   }
 
-  function onMouseDown(e: React.MouseEvent) { setDragging(true); setDragStart({ x: e.clientX - offsetX, y: e.clientY - offsetY }); }
-  function onMouseMove(e: React.MouseEvent) { if (!dragging) return; setOffsetX(e.clientX - dragStart.x); setOffsetY(e.clientY - dragStart.y); }
-  function onMouseUp() { setDragging(false); }
-  function onTouchStart(e: React.TouchEvent) { const t = e.touches[0]; setDragging(true); setDragStart({ x: t.clientX - offsetX, y: t.clientY - offsetY }); }
-  function onTouchMove(e: React.TouchEvent) { if (!dragging) return; const t = e.touches[0]; setOffsetX(t.clientX - dragStart.x); setOffsetY(t.clientY - dragStart.y); }
+  function onMouseDown(e: React.MouseEvent) {
+    e.preventDefault();
+    setDragging(true);
+    setDragStart({ x: e.clientX - offsetX, y: e.clientY - offsetY });
+  }
+  function onMouseMove(e: React.MouseEvent) {
+    if (!dragging) return;
+    setOffsetX(e.clientX - dragStart.x);
+    setOffsetY(e.clientY - dragStart.y);
+  }
+  function onMouseUp() {
+    setDragging(false);
+  }
+  function onTouchStart(e: React.TouchEvent) {
+    const t = e.touches[0];
+    setDragging(true);
+    setDragStart({ x: t.clientX - offsetX, y: t.clientY - offsetY });
+  }
+  function onTouchMove(e: React.TouchEvent) {
+    if (!dragging) return;
+    const t = e.touches[0];
+    setOffsetX(t.clientX - dragStart.x);
+    setOffsetY(t.clientY - dragStart.y);
+  }
 
   async function save() {
     if (!rawFile.current) return;
     setSaving(true);
     try {
-      // Draw the cropped result to a canvas then upload as blob
       const img = new Image();
       img.src = src;
       await new Promise(r => { img.onload = r; });
+
+      // High-resolution output canvas matching the inner frame ratio (246 x 276)
+      const exportScale = 2; // 2x export resolution for crisp display
       const canvas = document.createElement('canvas');
-      canvas.width = FRAME;
-      canvas.height = FRAME;
+      canvas.width = INNER_W * exportScale;
+      canvas.height = INNER_H * exportScale;
       const ctx = canvas.getContext('2d')!;
-      ctx.save();
-      // Apply circular clip
-      ctx.beginPath();
-      ctx.arc(FRAME / 2, FRAME / 2, FRAME / 2, 0, Math.PI * 2);
-      ctx.clip();
-      const drawW = img.naturalWidth * scale;
-      const drawH = img.naturalHeight * scale;
-      const x = (FRAME - drawW) / 2 + offsetX;
-      const y = (FRAME - drawH) / 2 + offsetY;
+
+      // Draw image with current pan and zoom
+      const drawW = img.naturalWidth * scale * exportScale;
+      const drawH = img.naturalHeight * scale * exportScale;
+      const x = (canvas.width - drawW) / 2 + (offsetX * exportScale);
+      const y = (canvas.height - drawH) / 2 + (offsetY * exportScale);
+
       ctx.drawImage(img, x, y, drawW, drawH);
-      ctx.restore();
-      const blob: Blob = await new Promise(r => canvas.toBlob(b => r(b!), 'image/jpeg', 0.9));
+
+      const blob: Blob = await new Promise(r => canvas.toBlob(b => r(b!), 'image/jpeg', 0.92));
       const form = new FormData();
       form.append('image', blob, 'owner.jpg');
       const res = await fetch('/api/admin/owner-image', { method: 'POST', body: form, credentials: 'include' });
@@ -1780,84 +1810,164 @@ function OwnerPhotoCropper({ currentUrl, onSaved, onError }: { currentUrl: strin
   }
 
   return (
-    <div style={{ gridColumn: '1/-1', display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <label style={{ fontWeight: 600, fontSize: 11, color: '#d8aa59', letterSpacing: '0.1em', marginBottom: 4 }}>OWNER / PROFILE PHOTO</label>
-      {/* Frame preview */}
-      <div style={{ display: 'flex', gap: 24, alignItems: 'flex-start', flexWrap: 'wrap' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+    <div style={{ gridColumn: '1/-1', display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <label style={{ fontWeight: 600, fontSize: 11, color: '#d8aa59', letterSpacing: '0.1em', marginBottom: 2 }}>
+        OWNER / PROFILE PHOTO
+      </label>
+      <p style={{ margin: 0, fontSize: 12, color: '#aaa69e', maxWidth: 640, lineHeight: 1.5 }}>
+        Customize your portrait inside the actual profile arch frame. Drag the image to reposition it, and use the zoom slider to resize it until it fits nicely.
+      </p>
+
+      {/* Frame preview and controls container */}
+      <div style={{ display: 'flex', gap: 28, alignItems: 'flex-start', flexWrap: 'wrap', marginTop: 6 }}>
+        {/* Actual Arch Frame Preview matching .owner-image */}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
           <div
             style={{
-              width: FRAME, height: FRAME, borderRadius: '50%',
-              border: '2px solid #d8aa59', overflow: 'hidden', background: '#1a1813',
-              cursor: src ? (dragging ? 'grabbing' : 'grab') : 'default',
-              position: 'relative', userSelect: 'none', flexShrink: 0
+              width: FRAME_W,
+              height: FRAME_H,
+              borderRadius: '48% 48% 6px 6px',
+              border: '1px solid #d8aa59',
+              padding: PADDING,
+              background: '#090909',
+              boxShadow: '0 8px 30px rgba(0,0,0,0.6)',
+              flexShrink: 0,
+              boxSizing: 'border-box'
             }}
-            onMouseDown={src ? onMouseDown : undefined}
-            onMouseMove={src ? onMouseMove : undefined}
-            onMouseUp={onMouseUp}
-            onMouseLeave={onMouseUp}
-            onTouchStart={src ? onTouchStart : undefined}
-            onTouchMove={src ? onTouchMove : undefined}
-            onTouchEnd={onMouseUp}
           >
-            {src ? (
-              <img
-                src={src}
-                draggable={false}
-                style={{
-                  position: 'absolute',
-                  width: `${scale * 100}%`,
-                  height: `${scale * 100}%`,
-                  objectFit: 'cover',
-                  left: `calc(50% - ${scale * 50}% + ${offsetX}px)`,
-                  top: `calc(50% - ${scale * 50}% + ${offsetY}px)`,
-                  pointerEvents: 'none'
-                }}
-              />
-            ) : currentUrl ? (
-              <img src={currentUrl} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-            ) : (
-              <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#5a4e38', flexDirection: 'column', gap: 6 }}>
-                <i className="bi bi-person-circle" style={{ fontSize: 48 }} />
-                <span style={{ fontSize: 9, color: '#7e786d' }}>No photo</span>
-              </div>
-            )}
+            {/* Inner clipping container matching .owner-image img */}
+            <div
+              style={{
+                width: '100%',
+                height: '100%',
+                borderRadius: 'inherit',
+                overflow: 'hidden',
+                position: 'relative',
+                background: '#151412',
+                cursor: src ? (dragging ? 'grabbing' : 'grab') : 'default',
+                userSelect: 'none'
+              }}
+              onMouseDown={src ? onMouseDown : undefined}
+              onMouseMove={src ? onMouseMove : undefined}
+              onMouseUp={onMouseUp}
+              onMouseLeave={onMouseUp}
+              onTouchStart={src ? onTouchStart : undefined}
+              onTouchMove={src ? onTouchMove : undefined}
+              onTouchEnd={onMouseUp}
+            >
+              {src ? (
+                <img
+                  src={src}
+                  draggable={false}
+                  alt="Cropping preview"
+                  style={{
+                    position: 'absolute',
+                    width: `${scale * 100}%`,
+                    height: `${scale * 100}%`,
+                    objectFit: 'cover',
+                    left: `calc(50% - ${scale * 50}% + ${offsetX}px)`,
+                    top: `calc(50% - ${scale * 50}% + ${offsetY}px)`,
+                    pointerEvents: 'none',
+                    filter: 'saturate(0.7)'
+                  }}
+                />
+              ) : currentUrl ? (
+                <img
+                  src={currentUrl}
+                  alt="Current owner"
+                  style={{ width: '100%', height: '100%', objectFit: 'cover', filter: 'saturate(0.7)' }}
+                />
+              ) : (
+                <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#5a4e38', flexDirection: 'column', gap: 8 }}>
+                  <i className="bi bi-person" style={{ fontSize: 44, color: '#d8aa59', opacity: 0.7 }} />
+                  <span style={{ fontSize: 11, color: '#7e786d' }}>No photo uploaded</span>
+                </div>
+              )}
+
+              {/* Helpful overlay hint while dragging */}
+              {src && dragging && (
+                <div style={{ position: 'absolute', inset: 0, border: '1px dashed #d8aa59', pointerEvents: 'none', borderRadius: 'inherit' }} />
+              )}
+            </div>
           </div>
-          <span style={{ fontSize: 9, color: '#7e786d', textAlign: 'center' }}>
-            {src ? 'Drag to position · Use slider to zoom' : 'Preview'}
+
+          <span style={{ fontSize: 11, color: '#7e786d', textAlign: 'center' }}>
+            {src ? 'Drag photo to position · Adjust zoom below' : 'Live preview in actual frame'}
           </span>
         </div>
+
         {/* Controls */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, flex: 1, minWidth: 160 }}>
-          <button type="button" className="button outline" style={{ width: '100%' }} onClick={() => fileRef.current?.click()}>
-            <i className="bi bi-upload" /> Choose photo
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14, flex: 1, minWidth: 220, maxWidth: 360, paddingTop: 4 }}>
+          <button
+            type="button"
+            className="button outline"
+            style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
+            onClick={() => fileRef.current?.click()}
+          >
+            <i className="bi bi-upload" /> {src ? 'Choose different photo' : 'Upload photo'}
           </button>
           <input ref={fileRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={pickFile} />
+
           {src && (
-            <>
-              <label style={{ fontSize: 10, color: '#a69f91', display: 'flex', flexDirection: 'column', gap: 4 }}>
-                Zoom
-                <input
-                  type="range" min={0.3} max={3} step={0.02}
-                  value={scale}
-                  onChange={e => setScale(Number(e.target.value))}
-                  style={{ width: '100%', accentColor: '#d8aa59' }}
-                />
-              </label>
-              <div style={{ display: 'flex', gap: 6 }}>
-                <button type="button" className="button outline" style={{ flex: 1, minHeight: 36, fontSize: 11 }}
-                  onClick={() => { setSrc(''); rawFile.current = null; setScale(1); setOffsetX(0); setOffsetY(0); }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 14, background: '#12110f', padding: 14, borderRadius: 6, border: '1px solid #26221c' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontSize: 11, fontWeight: 600, color: '#d8aa59' }}>Zoom &amp; Size</span>
+                  <span style={{ fontSize: 11, color: '#a69f91' }}>{Math.round(scale * 100)}%</span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <i className="bi bi-zoom-out" style={{ fontSize: 13, color: '#a69f91' }} />
+                  <input
+                    type="range"
+                    min={0.4}
+                    max={3.5}
+                    step={0.02}
+                    value={scale}
+                    onChange={e => setScale(Number(e.target.value))}
+                    style={{ flex: 1, accentColor: '#d8aa59', cursor: 'pointer' }}
+                  />
+                  <i className="bi bi-zoom-in" style={{ fontSize: 13, color: '#a69f91' }} />
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', gap: 8, justifyContent: 'space-between' }}>
+                <button
+                  type="button"
+                  className="button outline"
+                  style={{ fontSize: 10, padding: '4px 8px', minHeight: 28 }}
+                  onClick={() => { setScale(1); setOffsetX(0); setOffsetY(0); }}
+                >
+                  <i className="bi bi-arrow-counterclockwise" /> Reset position
+                </button>
+              </div>
+
+              <div style={{ display: 'flex', gap: 8, paddingTop: 6, borderTop: '1px solid #231f19' }}>
+                <button
+                  type="button"
+                  className="button outline"
+                  style={{ flex: 1, minHeight: 38, fontSize: 12 }}
+                  onClick={() => { setSrc(''); rawFile.current = null; setScale(1); setOffsetX(0); setOffsetY(0); }}
+                >
                   Cancel
                 </button>
-                <button type="button" className="button primary" style={{ flex: 1, minHeight: 36, fontSize: 11 }}
-                  onClick={save} disabled={saving}>
+                <button
+                  type="button"
+                  className="button primary"
+                  style={{ flex: 1.4, minHeight: 38, fontSize: 12 }}
+                  onClick={save}
+                  disabled={saving}
+                >
                   {saving ? 'Saving…' : <><i className="bi bi-check-lg" /> Save photo</>}
                 </button>
               </div>
-            </>
+            </div>
           )}
+
           {!src && currentUrl && (
-            <span style={{ fontSize: 9, color: '#7e786d' }}>Current photo active. Choose a new file to replace.</span>
+            <div style={{ fontSize: 11, color: '#8b8375', lineHeight: 1.4, display: 'flex', alignItems: 'center', gap: 6 }}>
+              <i className="bi bi-check2-circle" style={{ color: '#d8aa59', fontSize: 14 }} />
+              Current photo is active. Select a new photo above to replace and customize it.
+            </div>
           )}
         </div>
       </div>
@@ -1971,35 +2081,94 @@ function PasswordChange({ onError }: { onError: (s: string) => void }) {
   }
 
   const eyeBtn: React.CSSProperties = {
-    position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)',
-    background: 'none', border: 'none', color: '#a69f91', cursor: 'pointer', padding: 4, fontSize: 15
+    position: 'absolute',
+    right: 12,
+    top: '50%',
+    transform: 'translateY(-50%)',
+    background: 'none',
+    border: 'none',
+    color: '#a69f91',
+    cursor: 'pointer',
+    padding: '4px 6px',
+    fontSize: 16,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    lineHeight: 1,
+    zIndex: 2,
+    transition: 'color 0.15s ease'
+  };
+
+  const inputStyle: React.CSSProperties = {
+    width: '100%',
+    boxSizing: 'border-box',
+    paddingRight: 40
   };
 
   return (
     <form className="admin-form" onSubmit={submit}>
       <label>Current password
-        <div style={{ position: 'relative' }}>
-          <input required type={showCurrent ? 'text' : 'password'} autoComplete="current-password"
-            value={current} onChange={e => setCurrent(e.target.value)} style={{ paddingRight: 36 }} />
-          <button type="button" style={eyeBtn} onClick={() => setShowCurrent(v => !v)} aria-label="Toggle visibility">
+        <div style={{ position: 'relative', width: '100%', display: 'flex', alignItems: 'center' }}>
+          <input
+            required
+            type={showCurrent ? 'text' : 'password'}
+            autoComplete="current-password"
+            value={current}
+            onChange={e => setCurrent(e.target.value)}
+            style={inputStyle}
+          />
+          <button
+            type="button"
+            style={eyeBtn}
+            onClick={() => setShowCurrent(v => !v)}
+            aria-label="Toggle password visibility"
+            onMouseEnter={e => (e.currentTarget.style.color = '#d8aa59')}
+            onMouseLeave={e => (e.currentTarget.style.color = '#a69f91')}
+          >
             <i className={`bi ${showCurrent ? 'bi-eye-slash' : 'bi-eye'}`} />
           </button>
         </div>
       </label>
       <label>New password
-        <div style={{ position: 'relative' }}>
-          <input required type={showNext ? 'text' : 'password'} autoComplete="new-password"
-            value={next} onChange={e => setNext(e.target.value)} style={{ paddingRight: 36 }} />
-          <button type="button" style={eyeBtn} onClick={() => setShowNext(v => !v)} aria-label="Toggle visibility">
+        <div style={{ position: 'relative', width: '100%', display: 'flex', alignItems: 'center' }}>
+          <input
+            required
+            type={showNext ? 'text' : 'password'}
+            autoComplete="new-password"
+            value={next}
+            onChange={e => setNext(e.target.value)}
+            style={inputStyle}
+          />
+          <button
+            type="button"
+            style={eyeBtn}
+            onClick={() => setShowNext(v => !v)}
+            aria-label="Toggle password visibility"
+            onMouseEnter={e => (e.currentTarget.style.color = '#d8aa59')}
+            onMouseLeave={e => (e.currentTarget.style.color = '#a69f91')}
+          >
             <i className={`bi ${showNext ? 'bi-eye-slash' : 'bi-eye'}`} />
           </button>
         </div>
       </label>
       <label>Confirm new password
-        <div style={{ position: 'relative' }}>
-          <input required type={showConfirm ? 'text' : 'password'} autoComplete="new-password"
-            value={confirmNext} onChange={e => setConfirmNext(e.target.value)} style={{ paddingRight: 36 }} />
-          <button type="button" style={eyeBtn} onClick={() => setShowConfirm(v => !v)} aria-label="Toggle visibility">
+        <div style={{ position: 'relative', width: '100%', display: 'flex', alignItems: 'center' }}>
+          <input
+            required
+            type={showConfirm ? 'text' : 'password'}
+            autoComplete="new-password"
+            value={confirmNext}
+            onChange={e => setConfirmNext(e.target.value)}
+            style={inputStyle}
+          />
+          <button
+            type="button"
+            style={eyeBtn}
+            onClick={() => setShowConfirm(v => !v)}
+            aria-label="Toggle password visibility"
+            onMouseEnter={e => (e.currentTarget.style.color = '#d8aa59')}
+            onMouseLeave={e => (e.currentTarget.style.color = '#a69f91')}
+          >
             <i className={`bi ${showConfirm ? 'bi-eye-slash' : 'bi-eye'}`} />
           </button>
         </div>
