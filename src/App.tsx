@@ -578,6 +578,7 @@ function Profile() {
 }
 
 function Booking() {
+  const overlapWarning = 'This time slot is unavailable because another appointment overlaps with your selected time. Please choose another time or date.';
   const services = useServices();
   const [query] = useSearchParams();
   const [name, setName] = useState('');
@@ -612,6 +613,21 @@ function Booking() {
       setSlots([]);
     }
   }, [date, selected.join(',')]);
+
+  const checkSelectedTime = async (candidate: string) => {
+    if (!date || !selected.length || !candidate) return true;
+    try {
+      const result = await api<{ available: boolean }>(`/availability/check?date=${encodeURIComponent(date)}&time=${encodeURIComponent(candidate)}&serviceIds=${encodeURIComponent(selected.join(','))}`);
+      if (!result.available) {
+        window.alert(overlapWarning);
+        return false;
+      }
+      return true;
+    } catch (e) {
+      setError((e as Error).message);
+      return false;
+    }
+  };
 
   const minDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date(Date.now() + 2 * 60 * 60 * 1000));
 
@@ -654,7 +670,7 @@ function Booking() {
       setDone(b);
     } catch (e) {
       const message = (e as Error).message;
-      if (message === 'This time slot is already booked! Please choose another date or time to continue.') {
+      if (message === overlapWarning) {
         window.alert(message);
       } else {
         setError(message);
@@ -792,9 +808,10 @@ function Booking() {
                     type="button"
                     key={slot}
                     className={`time-chip ${time === slot && !custom ? 'selected' : ''}`}
-                    onClick={() => {
+                    onClick={async () => {
                       setTime(slot);
                       setCustom(false);
+                      await checkSelectedTime(slot);
                     }}
                   >
                     {new Date(`2000-01-01T${slot}`).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })}
@@ -829,7 +846,11 @@ function Booking() {
                   onClick={(e) => {
                     try { (e.currentTarget as any).showPicker?.(); } catch {}
                   }}
-                  onChange={e => setTime(e.target.value)}
+                  onChange={async e => {
+                    const candidate = e.target.value;
+                    setTime(candidate);
+                    await checkSelectedTime(candidate);
+                  }}
                 />
                 <small>This is a custom request, pending salon confirmation.</small>
               </label>

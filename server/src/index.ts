@@ -95,6 +95,14 @@ function localDate(iso: string) { return new Date(`${iso}T00:00:00+05:30`); }
 function timeToDate(day: string, time: string) { return new Date(`${day}T${time}:00+05:30`); }
 function salonWeekday(date: Date) { return new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'Asia/Kolkata' }).format(date); }
 function salonTime(date: Date) { return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Kolkata' }).format(date); }
+const BOOKING_OVERLAP_ERROR = 'This time slot is unavailable because another appointment overlaps with your selected time. Please choose another time or date.';
+function appointmentDuration(serviceDurations: number[]) { return Math.max(60, serviceDurations.reduce((sum, value) => sum + value, 0)); }
+function bookingOverlaps(bookings: Array<{ startAt: Date; endAt: Date }>, start: Date, end: Date) {
+  return bookings.some(booking => {
+    const existingEnd = new Date(Math.max(booking.endAt.getTime(), booking.startAt.getTime() + 60 * 60_000));
+    return booking.startAt < end && existingEnd > start;
+  });
+}
 
 async function withBookingDateLock<T>(day: string, work: () => Promise<T>): Promise<T> {
   const owner = randomBytes(16).toString('hex');
@@ -144,8 +152,7 @@ async function getSlots(day: string, duration: number) {
     const s = timeToDate(day, slot);
     const e = new Date(s.getTime() + duration * 60000);
     if (s.getTime() < now) continue;
-    const overlap = bookings.filter(b => b.startAt < e && b.endAt > s).length;
-    if (overlap < (cfg.capacity || 1)) result.push(slot);
+    if (!bookingOverlaps(bookings, s, e)) result.push(slot);
   }
   return result;
 }
@@ -198,7 +205,25 @@ app.get('/api/availability', asyncRoute(async (req, res) => {
   const ids = parsed.data.serviceIds.split(',').filter(Boolean);
   const services = await Service.find({ _id: { $in: ids }, active: true }).lean();
   if (services.length !== ids.length) return res.status(400).json({ error: 'One or more services are unavailable.' });
-  res.json({ date: parsed.data.date, slots: await getSlots(parsed.data.date, services.reduce((n, s) => n + s.durationMinutes, 0)) });
+  res.json({ date: parsed.data.date, slots: await getSlots(parsed.data.date, appointmentDuration(services.map(s => s.durationMinutes))) });
+}));
+
+app.get('/api/availability/check', asyncRoute(async (req, res) => {
+  const parsed = z.object({
+    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+    serviceIds: z.string().min(1)
+  }).safeParse(req.query);
+  if (!parsed.success) return res.status(400).json({ error: 'Choose a date, time, and service.' });
+  const ids = parsed.data.serviceIds.split(',').filter(Boolean);
+  const services = await Service.find({ _id: { $in: ids }, active: true }).lean();
+  if (services.length !== new Set(ids).size) return res.status(400).json({ error: 'One or more services are unavailable.' });
+  const start = timeToDate(parsed.data.date, parsed.data.time);
+  const end = new Date(start.getTime() + appointmentDuration(services.map(s => s.durationMinutes)) * 60_000);
+  const bookings = await Booking.find({ status: 'CONFIRMED', startAt: { $lt: end }, $or: [
+    { endAt: { $gt: start } }, { startAt: { $gte: new Date(start.getTime() - 60 * 60_000) } }
+  ] }).select('startAt endAt').lean();
+  res.json({ available: !bookingOverlaps(bookings, start, end) });
 }));
 
 const bookingSchema = z.object({
@@ -216,7 +241,7 @@ app.post('/api/bookings', rateLimit({ windowMs: 60_000, limit: 8 }), asyncRoute(
   const d = parsed.data;
   const services = await Service.find({ _id: { $in: d.serviceIds }, active: true }).lean();
   if (services.length !== new Set(d.serviceIds).size) return res.status(400).json({ error: 'One or more selected services are unavailable.' });
-  const duration = services.reduce((n, s) => n + s.durationMinutes, 0);
+  const duration = appointmentDuration(services.map(s => s.durationMinutes));
   const price = services.reduce((n, s) => n + s.price, 0);
   const start = timeToDate(d.date, d.time);
   const end = new Date(start.getTime() + duration * 60000);
@@ -225,11 +250,10 @@ app.post('/api/bookings', rateLimit({ windowMs: 60_000, limit: 8 }), asyncRoute(
   try {
     await withBookingDateLock(d.date, async () => {
     const cfg = await settings();
-    const sameService = await Booking.countDocuments({
-      status: 'CONFIRMED', startAt: { $lt: end }, endAt: { $gt: start },
-      'services.serviceId': { $in: services.map(s => String(s._id)) }
-    });
-    if (sameService) throw new Error('SLOT_TAKEN');
+    const overlappingBookings = await Booking.find({ status: 'CONFIRMED', startAt: { $lt: end }, $or: [
+      { endAt: { $gt: start } }, { startAt: { $gte: new Date(start.getTime() - 60 * 60_000) } }
+    ] }).select('startAt endAt').lean();
+    if (bookingOverlaps(overlappingBookings, start, end)) throw new Error('SLOT_TAKEN');
 
     if (!d.customTimeRequest) {
       const hrs = (cfg.openingHours as Record<string, { open: string; close: string; closed?: boolean }>) || hourDefaults;
@@ -246,8 +270,6 @@ app.post('/api/bookings', rateLimit({ windowMs: 60_000, limit: 8 }), asyncRoute(
       if ((selectedMinutes - openingMinutes) % Math.max(15, cfg.slotIntervalMinutes || 30) !== 0) {
         throw new Error('OUTSIDE_HOURS');
       }
-      const overlap = await Booking.countDocuments({ status: 'CONFIRMED', startAt: { $lt: end }, endAt: { $gt: start } });
-      if (overlap >= (cfg.capacity || 1)) throw new Error('SLOT_TAKEN');
     }
 
     const code = `FREDO-${randomBytes(6).toString('hex').toUpperCase()}`;
@@ -277,7 +299,7 @@ app.post('/api/bookings', rateLimit({ windowMs: 60_000, limit: 8 }), asyncRoute(
     if (e instanceof Error && (e.message === 'SLOT_TAKEN' || e.message === 'OUTSIDE_HOURS')) {
       return res.status(409).json({
         error: e.message === 'SLOT_TAKEN'
-          ? 'This time slot is already booked! Please choose another date or time to continue.'
+          ? BOOKING_OVERLAP_ERROR
           : 'That time is outside the salon’s opening hours or booking rules.'
       });
     }
@@ -400,26 +422,27 @@ app.patch('/api/admin/bookings/:id', protect, asyncRoute(async (req, res) => {
   const current = await Booking.findById(String(req.params.id)).lean();
   if (!current) return res.status(404).json({ error: 'Booking not found.' });
   const start = p.data.date && p.data.time ? timeToDate(p.data.date, p.data.time) : current.startAt;
-  const end = p.data.date && p.data.time ? new Date(start.getTime() + current.totalDuration * 60000) : current.endAt;
+  const duration = Math.max(60, current.totalDuration);
+  const end = new Date(Math.max(
+    p.data.date && p.data.time ? start.getTime() + duration * 60000 : current.endAt.getTime(),
+    start.getTime() + 60 * 60_000
+  ));
   const needsReservation = p.data.status === 'CONFIRMED' || (Boolean(p.data.date && p.data.time) && current.status === 'CONFIRMED');
 
   const updateData: Record<string, unknown> = {
     ...(p.data.status ? { status: p.data.status } : {}),
     ...(p.data.adminNotes !== undefined ? { adminNotes: p.data.adminNotes } : {}),
-    ...(p.data.date && p.data.time ? { startAt: start, endAt: end } : {})
+    ...(p.data.date && p.data.time || needsReservation ? { startAt: start, endAt: end } : {})
   };
   const pushData: Record<string, unknown> = p.data.status ? { history: { status: p.data.status, note: p.data.adminNotes || '' } } : {};
   const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(start);
   await withBookingDateLock(day, async () => {
     if (needsReservation) {
-      const cfg = await settings();
-      const serviceIds = current.services.map(s => s.serviceId);
-      const sameService = await Booking.countDocuments({
-        _id: { $ne: current._id }, status: 'CONFIRMED', startAt: { $lt: end }, endAt: { $gt: start },
-        'services.serviceId': { $in: serviceIds }
-      });
-      const clashes = await Booking.countDocuments({ _id: { $ne: current._id }, status: 'CONFIRMED', startAt: { $lt: end }, endAt: { $gt: start } });
-      if (sameService || clashes >= (cfg.capacity || 1)) return res.status(409).json({ error: 'This time slot is already booked. Please select another date or time.' });
+      const conflicts = await Booking.find({
+        _id: { $ne: current._id }, status: 'CONFIRMED', startAt: { $lt: end },
+        $or: [{ endAt: { $gt: start } }, { startAt: { $gte: new Date(start.getTime() - 60 * 60_000) } }]
+      }).select('startAt endAt').lean();
+      if (bookingOverlaps(conflicts, start, end)) return res.status(409).json({ error: BOOKING_OVERLAP_ERROR });
     }
     const updated = await Booking.findByIdAndUpdate(
       current._id,
