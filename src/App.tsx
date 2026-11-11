@@ -1778,20 +1778,55 @@ function OwnerPhotoCropper({ currentUrl, onSaved, onError }: { currentUrl: strin
       img.src = src;
       await new Promise(r => { img.onload = r; });
 
-      // High-resolution output canvas matching the inner frame ratio (246 x 276)
-      const exportScale = 2; // 2x export resolution for crisp display
+      // We export at high-res (e.g. 2.5x of the container dimensions)
+      const exportMultiplier = 2.5;
       const canvas = document.createElement('canvas');
-      canvas.width = INNER_W * exportScale;
-      canvas.height = INNER_H * exportScale;
+      canvas.width = Math.round(INNER_W * exportMultiplier);
+      canvas.height = Math.round(INNER_H * exportMultiplier);
       const ctx = canvas.getContext('2d')!;
 
-      // Draw image with current pan and zoom
-      const drawW = img.naturalWidth * scale * exportScale;
-      const drawH = img.naturalHeight * scale * exportScale;
-      const x = (canvas.width - drawW) / 2 + (offsetX * exportScale);
-      const y = (canvas.height - drawH) / 2 + (offsetY * exportScale);
+      // In the preview:
+      // The displayed image dimensions inside the INNER_W x INNER_H container are:
+      // displayW = INNER_W * scale
+      // displayH = INNER_H * scale
+      // (because CSS width: scale*100%, height: scale*100%, objectFit: cover)
+      //
+      // And the image is centered then offset:
+      // displayX = (INNER_W - displayW) / 2 + offsetX
+      // displayY = (INNER_H - displayH) / 2 + offsetY
+      //
+      // For object-fit: cover on an element of size (displayW x displayH):
+      const displayW = INNER_W * scale;
+      const displayH = INNER_H * scale;
 
-      ctx.drawImage(img, x, y, drawW, drawH);
+      const imgAspect = img.naturalWidth / img.naturalHeight;
+      const elemAspect = displayW / displayH; // which equals INNER_W / INNER_H
+
+      let renderW = displayW;
+      let renderH = displayH;
+      let renderX = (INNER_W - displayW) / 2 + offsetX;
+      let renderY = (INNER_H - displayH) / 2 + offsetY;
+
+      if (imgAspect > elemAspect) {
+        // Image is wider than container element: object-fit cover scales by height
+        renderH = displayH;
+        renderW = displayH * imgAspect;
+        renderX = (INNER_W - displayW) / 2 + offsetX + (displayW - renderW) / 2;
+      } else {
+        // Image is taller than container element: object-fit cover scales by width
+        renderW = displayW;
+        renderH = displayW / imgAspect;
+        renderY = (INNER_H - displayH) / 2 + offsetY + (displayH - renderH) / 2;
+      }
+
+      // Draw onto export canvas using exact pixel mapping
+      ctx.drawImage(
+        img,
+        renderX * exportMultiplier,
+        renderY * exportMultiplier,
+        renderW * exportMultiplier,
+        renderH * exportMultiplier
+      );
 
       const blob: Blob = await new Promise(r => canvas.toBlob(b => r(b!), 'image/jpeg', 0.92));
       const form = new FormData();
