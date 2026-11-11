@@ -105,6 +105,14 @@ bookingSchema.index({ customerPhone: 1 });
 
 export const Booking = mongoose.model('Booking', bookingSchema);
 
+const bookingLockSchema = new Schema({
+  _id: { type: String, required: true },
+  owner: { type: String, default: '' },
+  lockedAt: { type: Date, default: null },
+}, { versionKey: false });
+
+export const BookingLock = mongoose.model('BookingLock', bookingLockSchema);
+
 /* ── GalleryImage ── */
 
 const galleryImageSchema = new Schema(

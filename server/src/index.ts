@@ -7,7 +7,7 @@ import multer from 'multer';
 import mongoose from 'mongoose';
 import fs from 'node:fs';
 import path from 'node:path';
-import { AdminUser, Service, Booking, GalleryImage, Notification, NotificationRead, SalonSettings, BookingStatusValues, GalleryCategoryValues, type BookingStatus, type GalleryCategory } from './models.js';
+import { AdminUser, Service, Booking, BookingLock, GalleryImage, Notification, NotificationRead, SalonSettings, BookingStatusValues, GalleryCategoryValues, type BookingStatus, type GalleryCategory } from './models.js';
 import bcrypt from 'bcryptjs';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
@@ -95,6 +95,28 @@ function localDate(iso: string) { return new Date(`${iso}T00:00:00+05:30`); }
 function timeToDate(day: string, time: string) { return new Date(`${day}T${time}:00+05:30`); }
 function salonWeekday(date: Date) { return new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'Asia/Kolkata' }).format(date); }
 function salonTime(date: Date) { return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Kolkata' }).format(date); }
+
+async function withBookingDateLock<T>(day: string, work: () => Promise<T>): Promise<T> {
+  const owner = randomBytes(16).toString('hex');
+  const staleBefore = new Date(Date.now() - 5 * 60_000);
+  let acquired = false;
+  for (let attempt = 0; attempt < 150 && !acquired; attempt++) {
+    try {
+      const lock = await BookingLock.findOneAndUpdate(
+        { _id: day, $or: [{ lockedAt: null }, { lockedAt: { $exists: false } }, { lockedAt: { $lt: staleBefore } }] },
+        { $set: { owner, lockedAt: new Date() } },
+        { upsert: true, new: true }
+      ).lean();
+      acquired = lock?.owner === owner;
+    } catch (error) {
+      if ((error as { code?: number }).code !== 11000) throw error;
+    }
+    if (!acquired) await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  if (!acquired) throw new Error('BOOKING_LOCK_TIMEOUT');
+  try { return await work(); }
+  finally { await BookingLock.deleteOne({ _id: day, owner }); }
+}
 
 async function getSlots(day: string, duration: number) {
   const cfg = await settings();
@@ -201,7 +223,14 @@ app.post('/api/bookings', rateLimit({ windowMs: 60_000, limit: 8 }), asyncRoute(
   if (start.getTime() < Date.now()) return res.status(409).json({ error: 'That appointment time has passed.' });
 
   try {
+    await withBookingDateLock(d.date, async () => {
     const cfg = await settings();
+    const sameService = await Booking.countDocuments({
+      status: 'CONFIRMED', startAt: { $lt: end }, endAt: { $gt: start },
+      'services.serviceId': { $in: services.map(s => String(s._id)) }
+    });
+    if (sameService) throw new Error('SLOT_TAKEN');
+
     if (!d.customTimeRequest) {
       const hrs = (cfg.openingHours as Record<string, { open: string; close: string; closed?: boolean }>) || hourDefaults;
       const dayName = salonWeekday(start);
@@ -243,11 +272,12 @@ app.post('/api/bookings', rateLimit({ windowMs: 60_000, limit: 8 }), asyncRoute(
     });
 
     res.status(201).json(toClient(booking.toJSON()));
+    });
   } catch (e) {
     if (e instanceof Error && (e.message === 'SLOT_TAKEN' || e.message === 'OUTSIDE_HOURS')) {
       return res.status(409).json({
         error: e.message === 'SLOT_TAKEN'
-          ? 'That time was just booked. Please choose another available time.'
+          ? 'This time slot is already booked! Please choose another date or time to continue.'
           : 'That time is outside the salon’s opening hours or booking rules.'
       });
     }
@@ -373,24 +403,31 @@ app.patch('/api/admin/bookings/:id', protect, asyncRoute(async (req, res) => {
   const end = p.data.date && p.data.time ? new Date(start.getTime() + current.totalDuration * 60000) : current.endAt;
   const needsReservation = p.data.status === 'CONFIRMED' || (Boolean(p.data.date && p.data.time) && current.status === 'CONFIRMED');
 
-  if (needsReservation) {
-    const cfg = await settings();
-    const clashes = await Booking.countDocuments({ _id: { $ne: current._id }, status: 'CONFIRMED', startAt: { $lt: end }, endAt: { $gt: start } });
-    if (clashes >= (cfg.capacity || 1)) return res.status(409).json({ error: 'That time is already occupied.' });
-  }
-
   const updateData: Record<string, unknown> = {
     ...(p.data.status ? { status: p.data.status } : {}),
     ...(p.data.adminNotes !== undefined ? { adminNotes: p.data.adminNotes } : {}),
     ...(p.data.date && p.data.time ? { startAt: start, endAt: end } : {})
   };
   const pushData: Record<string, unknown> = p.data.status ? { history: { status: p.data.status, note: p.data.adminNotes || '' } } : {};
-  const updated = await Booking.findByIdAndUpdate(
-    current._id,
-    { $set: updateData, ...(Object.keys(pushData).length ? { $push: pushData } : {}) },
-    { new: true }
-  ).lean();
-  res.json(updated ? toClient(updated) : null);
+  const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(start);
+  await withBookingDateLock(day, async () => {
+    if (needsReservation) {
+      const cfg = await settings();
+      const serviceIds = current.services.map(s => s.serviceId);
+      const sameService = await Booking.countDocuments({
+        _id: { $ne: current._id }, status: 'CONFIRMED', startAt: { $lt: end }, endAt: { $gt: start },
+        'services.serviceId': { $in: serviceIds }
+      });
+      const clashes = await Booking.countDocuments({ _id: { $ne: current._id }, status: 'CONFIRMED', startAt: { $lt: end }, endAt: { $gt: start } });
+      if (sameService || clashes >= (cfg.capacity || 1)) return res.status(409).json({ error: 'This time slot is already booked. Please select another date or time.' });
+    }
+    const updated = await Booking.findByIdAndUpdate(
+      current._id,
+      { $set: updateData, ...(Object.keys(pushData).length ? { $push: pushData } : {}) },
+      { new: true }
+    ).lean();
+    res.json(updated ? toClient(updated) : null);
+  });
 }));
 
 app.get('/api/admin/services', protect, asyncRoute(async (_req, res) => {

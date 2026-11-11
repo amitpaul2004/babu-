@@ -653,7 +653,12 @@ function Booking() {
       });
       setDone(b);
     } catch (e) {
-      setError((e as Error).message);
+      const message = (e as Error).message;
+      if (message === 'This time slot is already booked! Please choose another date or time to continue.') {
+        window.alert(message);
+      } else {
+        setError(message);
+      }
     } finally {
       setLoading(false);
     }
