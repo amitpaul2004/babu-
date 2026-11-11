@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Route, Routes, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowRight, CalendarDays, Check, Clock3, Instagram, MapPin, Phone, Scissors, ShieldCheck, Sparkles, X } from 'lucide-react';
+import { ArrowRight, CalendarDays, Check, Clock3, MapPin, Phone, Scissors, ShieldCheck, Sparkles, X } from 'lucide-react';
 
 type Service = {
   id: string;
@@ -477,10 +477,10 @@ function Profile() {
             <h3>Founder &amp; Head Stylist</h3>
             <p>{s.ownerBio || 'Thoughtful grooming begins with listening. The Fredo team is here to help you find a style that feels like you.'}</p>
             <div className="social-row">
-              {s.instagramUrl && <a href={s.instagramUrl} target="_blank" rel="noreferrer"><Instagram /> Instagram</a>}
-              {s.facebookUrl && <a href={s.facebookUrl} target="_blank" rel="noreferrer">Facebook</a>}
-              {s.whatsappUrl && <a href={s.whatsappUrl} target="_blank" rel="noreferrer">WhatsApp</a>}
-              {s.contactPhone && <a href={`tel:${s.contactPhone}`}><Phone /> Call the salon</a>}
+              {s.instagramUrl && <a href={s.instagramUrl} target="_blank" rel="noreferrer"><i className="bi bi-instagram" /> Instagram</a>}
+              {s.facebookUrl && <a href={s.facebookUrl} target="_blank" rel="noreferrer"><i className="bi bi-facebook" /> Facebook</a>}
+              {s.whatsappUrl && <a href={s.whatsappUrl} target="_blank" rel="noreferrer"><i className="bi bi-whatsapp" /> WhatsApp</a>}
+              {s.contactPhone && <a href={`tel:${s.contactPhone}`}><i className="bi bi-telephone-fill" /> Call the salon</a>}
             </div>
           </div>
         </section>
