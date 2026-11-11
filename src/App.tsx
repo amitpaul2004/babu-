@@ -448,9 +448,21 @@ function Profile() {
     api<any>('/settings').then(setS).catch(() => {});
   }, []);
 
-  const locationQuery = encodeURIComponent(s.address && s.address !== 'Address to be added' ? s.address : 'Fredo Salon');
-  const embedMapUrl = `https://maps.google.com/maps?q=${locationQuery}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
-  const directionsMapUrl = s.mapUrl || `https://www.google.com/maps/dir/?api=1&destination=${locationQuery}`;
+  // directionsMapUrl: admin's custom link used for "Get Directions" / "Open in App"
+  const directionsMapUrl = s.mapUrl?.trim() || (() => {
+    const q = encodeURIComponent(s.address && s.address !== 'Address to be added' ? s.address : 'Fredo Salon');
+    return `https://www.google.com/maps/dir/?api=1&destination=${q}`;
+  })();
+
+  // embedMapUrl priority:
+  //   1. mapEmbedUrl  — proper Google Maps embed src (from Share → Embed a map)
+  //   2. address      — fallback generic embed via address text
+  const embedMapUrl = (() => {
+    const embed = s.mapEmbedUrl?.trim();
+    if (embed) return embed;
+    const q = encodeURIComponent(s.address && s.address !== 'Address to be added' ? s.address : 'Fredo Salon');
+    return `https://maps.google.com/maps?q=${q}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
+  })();
 
   return (
     <Layout>
@@ -1743,13 +1755,21 @@ function SettingsAdmin({ onError }: { onError: (e: string) => void }) {
           ['ownerBio', 'Owner introduction'],
           ['address', 'Address'],
           ['contactPhone', 'Phone number'],
-          ['mapUrl', 'Map link'],
+          ['mapUrl', 'Map link (for Get Directions button)'],
           ['instagramUrl', 'Instagram URL'],
           ['facebookUrl', 'Facebook URL'],
           ['whatsappUrl', 'WhatsApp URL']
         ].map(([k, label]) => (
           <label key={k}>{label}<input value={s[k] || ''} onChange={e => setS({ ...s, [k]: e.target.value })} /></label>
         ))}
+        <label style={{ gridColumn: '1/-1' }}>
+          Map Embed URL <span style={{ color: '#a69f91', fontWeight: 400, fontSize: 10 }}>(from Google Maps → Share → Embed a map → copy the src="..." link)</span>
+          <input
+            value={s.mapEmbedUrl || ''}
+            onChange={e => setS({ ...s, mapEmbedUrl: e.target.value })}
+            placeholder="https://www.google.com/maps/embed?pb=..."
+          />
+        </label>
         <label>Opening hours by weekday (JSON)<textarea rows={6} value={hours} onChange={e => setHours(e.target.value)} /></label>
         <label>Holiday dates (comma separated, YYYY-MM-DD)<input value={holidays} onChange={e => setHolidays(e.target.value)} /></label>
         <label>Weekly closed day<input value={s.closedDay || ''} onChange={e => setS({ ...s, closedDay: e.target.value })} /></label>

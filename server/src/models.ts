@@ -168,6 +168,7 @@ const salonSettingsSchema = new Schema(
     ownerImageUrl: { type: String, default: '' },
     address: { type: String, default: 'Address to be added' },
     mapUrl: { type: String, default: '' },
+    mapEmbedUrl: { type: String, default: '' },
     contactPhone: { type: String, default: '' },
     instagramUrl: { type: String, default: '' },
     facebookUrl: { type: String, default: '' },

@@ -590,6 +590,7 @@ app.patch('/api/admin/settings', protect, asyncRoute(async (req, res) => {
     ownerImageUrl: z.string().optional(),
     address: z.string().optional(),
     mapUrl: z.string().optional(),
+    mapEmbedUrl: z.string().optional(),
     contactPhone: z.string().optional(),
     instagramUrl: z.string().optional(),
     facebookUrl: z.string().optional(),
