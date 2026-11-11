@@ -1626,14 +1626,33 @@ function Announcements({ onError }: { onError: (e: string) => void }) {
               <p>{n.message}</p>
               <small>{new Date(n.publishAt).toLocaleString()} · {n.active ? 'Active' : 'Inactive'}</small>
             </div>
-            <button
-              onClick={async () => {
-                await api(`/admin/announcements/${n.id || n._id}`, { method: 'PATCH', body: JSON.stringify({ active: !n.active }) });
-                load();
-              }}
-            >
-              {n.active ? 'Deactivate' : 'Activate'}
-            </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <button
+                type="button"
+                onClick={async () => {
+                  await api(`/admin/announcements/${n.id || n._id}`, { method: 'PATCH', body: JSON.stringify({ active: !n.active }) });
+                  load();
+                }}
+              >
+                {n.active ? 'Deactivate' : 'Activate'}
+              </button>
+              <button
+                type="button"
+                style={{ borderColor: 'rgba(235, 87, 87, 0.4)', color: '#ff6b6b' }}
+                onClick={async () => {
+                  if (!confirm(`Are you sure you want to delete "${n.title}"?`)) return;
+                  try {
+                    await api(`/admin/announcements/${n.id || n._id}`, { method: 'DELETE' });
+                    load();
+                  } catch (e) {
+                    onError((e as Error).message);
+                  }
+                }}
+                title="Delete announcement"
+              >
+                <i className="bi bi-trash" /> Delete
+              </button>
+            </div>
           </div>
         ))}
       </div>

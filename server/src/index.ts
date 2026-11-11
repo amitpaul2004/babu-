@@ -543,6 +543,12 @@ app.patch('/api/admin/announcements/:id', protect, asyncRoute(async (req, res) =
   res.json(updated ? toClient(updated) : null);
 }));
 
+app.delete('/api/admin/announcements/:id', protect, asyncRoute(async (req, res) => {
+  const deleted = await Notification.findByIdAndDelete(String(req.params.id)).lean();
+  if (!deleted) return res.status(404).json({ error: 'Announcement not found.' });
+  res.json({ success: true, id: req.params.id });
+}));
+
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024 },
