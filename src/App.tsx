@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Route, Routes, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight, CalendarDays, Check, Clock3, MapPin, Phone, Scissors, ShieldCheck, Sparkles, X } from 'lucide-react';
 
@@ -1713,6 +1713,158 @@ function GalleryAdmin({ onError }: { onError: (e: string) => void }) {
   );
 }
 
+function OwnerPhotoCropper({ currentUrl, onSaved, onError }: { currentUrl: string; onSaved: (url: string) => void; onError: (e: string) => void }) {
+  const [src, setSrc] = useState('');
+  const [scale, setScale] = useState(1);
+  const [offsetX, setOffsetX] = useState(0);
+  const [offsetY, setOffsetY] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
+  const [saving, setSaving] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const rawFile = useRef<File | null>(null);
+  const FRAME = 220;
+
+  function pickFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    rawFile.current = f;
+    const reader = new FileReader();
+    reader.onload = ev => { setSrc(ev.target?.result as string); setScale(1); setOffsetX(0); setOffsetY(0); };
+    reader.readAsDataURL(f);
+  }
+
+  function onMouseDown(e: React.MouseEvent) { setDragging(true); setDragStart({ x: e.clientX - offsetX, y: e.clientY - offsetY }); }
+  function onMouseMove(e: React.MouseEvent) { if (!dragging) return; setOffsetX(e.clientX - dragStart.x); setOffsetY(e.clientY - dragStart.y); }
+  function onMouseUp() { setDragging(false); }
+  function onTouchStart(e: React.TouchEvent) { const t = e.touches[0]; setDragging(true); setDragStart({ x: t.clientX - offsetX, y: t.clientY - offsetY }); }
+  function onTouchMove(e: React.TouchEvent) { if (!dragging) return; const t = e.touches[0]; setOffsetX(t.clientX - dragStart.x); setOffsetY(t.clientY - dragStart.y); }
+
+  async function save() {
+    if (!rawFile.current) return;
+    setSaving(true);
+    try {
+      // Draw the cropped result to a canvas then upload as blob
+      const img = new Image();
+      img.src = src;
+      await new Promise(r => { img.onload = r; });
+      const canvas = document.createElement('canvas');
+      canvas.width = FRAME;
+      canvas.height = FRAME;
+      const ctx = canvas.getContext('2d')!;
+      ctx.save();
+      // Apply circular clip
+      ctx.beginPath();
+      ctx.arc(FRAME / 2, FRAME / 2, FRAME / 2, 0, Math.PI * 2);
+      ctx.clip();
+      const drawW = img.naturalWidth * scale;
+      const drawH = img.naturalHeight * scale;
+      const x = (FRAME - drawW) / 2 + offsetX;
+      const y = (FRAME - drawH) / 2 + offsetY;
+      ctx.drawImage(img, x, y, drawW, drawH);
+      ctx.restore();
+      const blob: Blob = await new Promise(r => canvas.toBlob(b => r(b!), 'image/jpeg', 0.9));
+      const form = new FormData();
+      form.append('image', blob, 'owner.jpg');
+      const res = await fetch('/api/admin/owner-image', { method: 'POST', body: form, credentials: 'include' });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      onSaved(data.imageUrl);
+      setSrc('');
+      rawFile.current = null;
+    } catch (e) {
+      onError((e as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div style={{ gridColumn: '1/-1', display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <label style={{ fontWeight: 600, fontSize: 11, color: '#d8aa59', letterSpacing: '0.1em', marginBottom: 4 }}>OWNER / PROFILE PHOTO</label>
+      {/* Frame preview */}
+      <div style={{ display: 'flex', gap: 24, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+          <div
+            style={{
+              width: FRAME, height: FRAME, borderRadius: '50%',
+              border: '2px solid #d8aa59', overflow: 'hidden', background: '#1a1813',
+              cursor: src ? (dragging ? 'grabbing' : 'grab') : 'default',
+              position: 'relative', userSelect: 'none', flexShrink: 0
+            }}
+            onMouseDown={src ? onMouseDown : undefined}
+            onMouseMove={src ? onMouseMove : undefined}
+            onMouseUp={onMouseUp}
+            onMouseLeave={onMouseUp}
+            onTouchStart={src ? onTouchStart : undefined}
+            onTouchMove={src ? onTouchMove : undefined}
+            onTouchEnd={onMouseUp}
+          >
+            {src ? (
+              <img
+                src={src}
+                draggable={false}
+                style={{
+                  position: 'absolute',
+                  width: `${scale * 100}%`,
+                  height: `${scale * 100}%`,
+                  objectFit: 'cover',
+                  left: `calc(50% - ${scale * 50}% + ${offsetX}px)`,
+                  top: `calc(50% - ${scale * 50}% + ${offsetY}px)`,
+                  pointerEvents: 'none'
+                }}
+              />
+            ) : currentUrl ? (
+              <img src={currentUrl} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+            ) : (
+              <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#5a4e38', flexDirection: 'column', gap: 6 }}>
+                <i className="bi bi-person-circle" style={{ fontSize: 48 }} />
+                <span style={{ fontSize: 9, color: '#7e786d' }}>No photo</span>
+              </div>
+            )}
+          </div>
+          <span style={{ fontSize: 9, color: '#7e786d', textAlign: 'center' }}>
+            {src ? 'Drag to position · Use slider to zoom' : 'Preview'}
+          </span>
+        </div>
+        {/* Controls */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, flex: 1, minWidth: 160 }}>
+          <button type="button" className="button outline" style={{ width: '100%' }} onClick={() => fileRef.current?.click()}>
+            <i className="bi bi-upload" /> Choose photo
+          </button>
+          <input ref={fileRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={pickFile} />
+          {src && (
+            <>
+              <label style={{ fontSize: 10, color: '#a69f91', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                Zoom
+                <input
+                  type="range" min={0.3} max={3} step={0.02}
+                  value={scale}
+                  onChange={e => setScale(Number(e.target.value))}
+                  style={{ width: '100%', accentColor: '#d8aa59' }}
+                />
+              </label>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <button type="button" className="button outline" style={{ flex: 1, minHeight: 36, fontSize: 11 }}
+                  onClick={() => { setSrc(''); rawFile.current = null; setScale(1); setOffsetX(0); setOffsetY(0); }}>
+                  Cancel
+                </button>
+                <button type="button" className="button primary" style={{ flex: 1, minHeight: 36, fontSize: 11 }}
+                  onClick={save} disabled={saving}>
+                  {saving ? 'Saving…' : <><i className="bi bi-check-lg" /> Save photo</>}
+                </button>
+              </div>
+            </>
+          )}
+          {!src && currentUrl && (
+            <span style={{ fontSize: 9, color: '#7e786d' }}>Current photo active. Choose a new file to replace.</span>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function SettingsAdmin({ onError }: { onError: (e: string) => void }) {
   const [s, setS] = useState<any>({});
   const [hours, setHours] = useState('{}');
@@ -1778,6 +1930,12 @@ function SettingsAdmin({ onError }: { onError: (e: string) => void }) {
         <label>Booking lead time (minutes)<input type="number" min="0" value={s.leadTimeMinutes || 0} onChange={e => setS({ ...s, leadTimeMinutes: Number(e.target.value) })} /></label>
         <button className="button primary">Save settings</button>
       </form>
+      <h2 style={{ marginTop: 28 }}>Profile photo</h2>
+      <OwnerPhotoCropper
+        currentUrl={s.ownerImageUrl || ''}
+        onSaved={url => setS((prev: any) => ({ ...prev, ownerImageUrl: url }))}
+        onError={onError}
+      />
       <h2>Change admin password</h2>
       <PasswordChange onError={onError} />
     </div>
@@ -1788,11 +1946,14 @@ function PasswordChange({ onError }: { onError: (s: string) => void }) {
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [confirmNext, setConfirmNext] = useState('');
+  const [showCurrent, setShowCurrent] = useState(false);
+  const [showNext, setShowNext] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (next.length < 12) {
-      onError('Choose a password with at least 12 characters.');
+    if (next.length < 4) {
+      onError('Enter a new password of at least 4 characters.');
       return;
     }
     if (next !== confirmNext) {
@@ -1809,11 +1970,40 @@ function PasswordChange({ onError }: { onError: (s: string) => void }) {
     }
   }
 
+  const eyeBtn: React.CSSProperties = {
+    position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)',
+    background: 'none', border: 'none', color: '#a69f91', cursor: 'pointer', padding: 4, fontSize: 15
+  };
+
   return (
     <form className="admin-form" onSubmit={submit}>
-      <label>Current password<input required type="password" autoComplete="current-password" value={current} onChange={e => setCurrent(e.target.value)} /></label>
-      <label>New password (12+ characters)<input required minLength={12} type="password" autoComplete="new-password" value={next} onChange={e => setNext(e.target.value)} /></label>
-      <label>Confirm new password<input required type="password" autoComplete="new-password" value={confirmNext} onChange={e => setConfirmNext(e.target.value)} /></label>
+      <label>Current password
+        <div style={{ position: 'relative' }}>
+          <input required type={showCurrent ? 'text' : 'password'} autoComplete="current-password"
+            value={current} onChange={e => setCurrent(e.target.value)} style={{ paddingRight: 36 }} />
+          <button type="button" style={eyeBtn} onClick={() => setShowCurrent(v => !v)} aria-label="Toggle visibility">
+            <i className={`bi ${showCurrent ? 'bi-eye-slash' : 'bi-eye'}`} />
+          </button>
+        </div>
+      </label>
+      <label>New password
+        <div style={{ position: 'relative' }}>
+          <input required type={showNext ? 'text' : 'password'} autoComplete="new-password"
+            value={next} onChange={e => setNext(e.target.value)} style={{ paddingRight: 36 }} />
+          <button type="button" style={eyeBtn} onClick={() => setShowNext(v => !v)} aria-label="Toggle visibility">
+            <i className={`bi ${showNext ? 'bi-eye-slash' : 'bi-eye'}`} />
+          </button>
+        </div>
+      </label>
+      <label>Confirm new password
+        <div style={{ position: 'relative' }}>
+          <input required type={showConfirm ? 'text' : 'password'} autoComplete="new-password"
+            value={confirmNext} onChange={e => setConfirmNext(e.target.value)} style={{ paddingRight: 36 }} />
+          <button type="button" style={eyeBtn} onClick={() => setShowConfirm(v => !v)} aria-label="Toggle visibility">
+            <i className={`bi ${showConfirm ? 'bi-eye-slash' : 'bi-eye'}`} />
+          </button>
+        </div>
+      </label>
       <button className="button outline">Change password</button>
     </form>
   );

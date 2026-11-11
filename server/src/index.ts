@@ -300,8 +300,8 @@ app.post('/api/admin/logout', (_req, res) => {
 app.get('/api/admin/me', protect, asyncRoute(async (req, res) => res.json({ id: req.admin?.id, role: req.admin?.role })));
 
 app.post('/api/admin/password', protect, asyncRoute(async (req, res) => {
-  const input = z.object({ currentPassword: z.string().min(1), newPassword: z.string().min(12).max(128) }).safeParse(req.body);
-  if (!input.success) return res.status(400).json({ error: 'Use a new password of at least 12 characters.' });
+  const input = z.object({ currentPassword: z.string().min(1), newPassword: z.string().min(4).max(128) }).safeParse(req.body);
+  if (!input.success) return res.status(400).json({ error: 'Enter a new password of at least 4 characters.' });
   const user = await AdminUser.findById(req.admin!.id);
   if (!user || !await bcrypt.compare(input.data.currentPassword, user.passwordHash)) return res.status(401).json({ error: 'Current password is incorrect.' });
   user.passwordHash = await bcrypt.hash(input.data.newPassword, 12);
@@ -543,6 +543,45 @@ app.post('/api/admin/gallery', protect, upload.single('image'), asyncRoute(async
   });
   res.status(201).json(toClient(created.toJSON()));
 }));
+
+app.post('/api/admin/owner-image', protect, upload.single('image'), asyncRoute(async (req, res) => {
+  if (!req.file) return res.status(400).json({ error: 'Choose a JPG, PNG, or WebP image under 5MB.' });
+  const buf = req.file.buffer;
+  const valid = (req.file.mimetype === 'image/jpeg' && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff)
+    || (req.file.mimetype === 'image/png' && buf.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])))
+    || (req.file.mimetype === 'image/webp' && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP');
+  if (!valid) return res.status(400).json({ error: 'The selected file does not match a supported image format.' });
+
+  let imageUrl = '';
+  const hasCloudinary = Boolean(process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET);
+
+  if (hasCloudinary) {
+    const timestamp = Math.floor(Date.now() / 1000);
+    const signature = createHash('sha1').update(`timestamp=${timestamp}${process.env.CLOUDINARY_API_SECRET}`).digest('hex');
+    const form = new FormData();
+    form.append('file', new Blob([req.file.buffer], { type: req.file.mimetype }));
+    form.append('timestamp', String(timestamp));
+    form.append('api_key', process.env.CLOUDINARY_API_KEY!);
+    form.append('signature', signature);
+    const response = await fetch(`https://api.cloudinary.com/v1_1/${process.env.CLOUDINARY_CLOUD_NAME}/image/upload`, { method: 'POST', body: form });
+    if (!response.ok) {
+      const errData = await response.json().catch(() => ({})) as any;
+      throw new Error(`Cloudinary upload failed: ${errData?.error?.message || response.statusText}`);
+    }
+    const result = await response.json() as { secure_url: string };
+    imageUrl = result.secure_url;
+  } else {
+    const ext = req.file.mimetype === 'image/png' ? 'png' : req.file.mimetype === 'image/webp' ? 'webp' : 'jpg';
+    const filename = `owner-${Date.now()}-${randomBytes(4).toString('hex')}.${ext}`;
+    const filePath = path.join(uploadsDir, filename);
+    await fs.promises.writeFile(filePath, req.file.buffer);
+    imageUrl = `/uploads/${filename}`;
+  }
+
+  await SalonSettings.findOneAndUpdate({ _id: 'default' }, { $set: { ownerImageUrl: imageUrl } }, { upsert: true });
+  res.json({ imageUrl });
+}));
+
 
 app.patch('/api/admin/gallery/:id', protect, asyncRoute(async (req, res) => {
   const p = z.object({
