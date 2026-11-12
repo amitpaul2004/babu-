@@ -1,4 +1,4 @@
-# Fredo All of The
+# Fredo All of The (temporary)
 
 Responsive salon website and owner workspace for Fredo All of The. The customer site, admin workspace, Express API, and Mongoose models are in this repository.
 
