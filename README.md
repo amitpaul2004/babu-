@@ -4,6 +4,15 @@
 int main()
 {
     int n, m;
+    int i, j;
+    int count, found, canFinish;
+
+    int alloc[100][100];
+    int request[100][100];
+    int available[100];
+    int work[100];
+    int finish[100];
+    int safeSeq[100];
 
     printf("Enter the number of processes: ");
     scanf("%d", &n);
@@ -11,61 +20,58 @@ int main()
     printf("Enter the number of resource types: ");
     scanf("%d", &m);
 
-    int alloc[100][100], request[100][100];
-    int available[100], work[100];
-    int finish[100], safeSeq[100];
+    if (n <= 0 || n > 100 || m <= 0 || m > 100)
+    {
+        printf("Invalid number of processes or resources.");
+        return 0;
+    }
 
-    // Input Allocation Matrix
     printf("Enter Allocation Matrix:\n");
 
-    for (int i = 0; i < n; i++)
+    for (i = 0; i < n; i++)
     {
-        for (int j = 0; j < m; j++)
+        for (j = 0; j < m; j++)
         {
             scanf("%d", &alloc[i][j]);
         }
     }
 
-    // Input Request Matrix
     printf("Enter Request Matrix:\n");
 
-    for (int i = 0; i < n; i++)
+    for (i = 0; i < n; i++)
     {
-        for (int j = 0; j < m; j++)
+        for (j = 0; j < m; j++)
         {
             scanf("%d", &request[i][j]);
         }
     }
 
-    // Input Available Resources
     printf("Enter Available Resources:\n");
 
-    for (int j = 0; j < m; j++)
+    for (j = 0; j < m; j++)
     {
         scanf("%d", &available[j]);
         work[j] = available[j];
     }
 
-    // Initialize Finish Array
-    for (int i = 0; i < n; i++)
+    for (i = 0; i < n; i++)
     {
         finish[i] = 0;
     }
 
-    int count = 0;
+    count = 0;
 
-    // Deadlock Detection Algorithm
     while (count < n)
     {
-        int found = 0;
+        found = 0;
 
-        for (int i = 0; i < n; i++)
+        for (i = 0; i < n; i++)
         {
             if (finish[i] == 0)
             {
-                int canFinish = 1;
+                canFinish = 1;
 
-                for (int j = 0; j < m; j++)
+                for (j = 0; j < m; j++)
                 {
                     if (request[i][j] > work[j])
                     {
@@ -74,11 +80,11 @@ int main()
                     }
                 }
 
-                if (canFinish)
+                if (canFinish == 1)
                 {
-                    for (int j = 0; j < m; j++)
+                    for (j = 0; j < m; j++)
                     {
-                        work[j] += alloc[i][j];
+                        work[j] = work[j] + alloc[i][j];
                     }
 
                     finish[i] = 1;
@@ -95,14 +101,13 @@ int main()
         }
     }
 
-    // Display Result
     if (count == n)
     {
         printf("\nNo Deadlock Occurred\n");
 
         printf("Safe Sequence: ");
 
-        for (int i = 0; i < n; i++)
+        for (i = 0; i < n; i++)
         {
             printf("P%d", safeSeq[i]);
 
@@ -118,7 +123,7 @@ int main()
 
         printf("Deadlocked Processes: ");
 
-        for (int i = 0; i < n; i++)
+        for (i = 0; i < n; i++)
         {
             if (finish[i] == 0)
             {
@@ -126,6 +131,8 @@ int main()
             }
         }
     }
+
+    printf("\n");
 
     return 0;
 }
